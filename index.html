@@ -1041,7 +1041,7 @@
       const cur = isPay ? plan.pay : plan.hit;
       const wideOdds = buildWideOddsLookup(raceKey);
 
-      const renderUmas = (umas) => umas.map((u) => {
+      const renderUmas = (umas) => [...umas].sort((a, b) => a - b).map((u) => {
         const h = plan.byUma[u];
         return h ? umaBadgeHtml(h.waku, h.umaban) : `<span class="uma-badge">${u}</span>`;
       }).join('');
@@ -1083,7 +1083,7 @@
           </div>`;
       }).join('');
 
-      const trioDetailItems = cur.trio.tickets.map((t) => `
+      const trioDetailItems = [...cur.trio.tickets].sort((a, b) => (a[0]-b[0]) || (a[1]-b[1]) || (a[2]-b[2])).map((t) => `
         <div class="bet-tk"><span>${t[0]}-${t[1]}-${t[2]}</span></div>`).join('');
 
       const srcBadge = plan.useHyb ? '' : `<span class="bet-rank-pill bet-rank-KEN">AI仮</span>`;
