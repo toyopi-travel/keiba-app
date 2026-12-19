@@ -395,6 +395,25 @@
     .tk-w-sub { background: #f1f5f9; color: #475569; }
     .bet-tk-odds { font-size: 10px; color: #059669; font-weight: 800; }
     .bet-tk-odds.is-gami { color: #dc2626; }
+    .bet-tab.active-ev { background: #ea580c; color: #fff; border-color: #ea580c; }
+    .bet-ev-cnt { display: inline-block; margin-left: 3px; padding: 0 5px; border-radius: 999px; font-size: 10px; font-weight: 800; background: #ffedd5; color: #c2410c; line-height: 1.4; }
+    .bet-tab.active-ev .bet-ev-cnt { background: #fff; color: #ea580c; }
+    .ev-pick-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .ev-pick-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border-radius: 8px; background: #fff7ed; border: 1px solid #fed7aa; font-size: 12px; }
+    .ev-pick-row.is-ref { background: #f8fafc; border-color: #e2e8f0; }
+    .ev-pick-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+    .ev-pick-right { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .ev-pill { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; line-height: 1.45; }
+    .ev-pill-hi { background: #fef3c7; color: #b45309; border: 1px solid #f59e0b; }
+    .ev-pill-ok { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+    .ev-pill-low { background: #f1f5f9; color: #64748b; }
+    .gap-pill { display: inline-block; margin-left: 3px; padding: 0 5px; border-radius: 4px; font-size: 10px; font-weight: 800; background: #ede9fe; color: #6d28d9; vertical-align: middle; }
+    .ai-sort-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; padding: 6px 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }
+    .ai-sort-lbl { font-size: 11px; font-weight: 700; color: #475569; }
+    .ai-sort-pill { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; }
+    .ai-sort-pill.on { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .ai-sort-pill.on-ev { background: #ea580c; color: #fff; border-color: #ea580c; }
+    .ai-sort-hint { font-size: 10px; color: #64748b; margin-left: auto; }
 
     .wide-plan-bar {
       padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
@@ -862,6 +881,42 @@
       return aiRace.raceKey || `${aiRace.place || ''}_${aiRace.raceNo || ''}`;
     }
 
+    let aiTableSortState = {};
+    function setAiTableSort(raceKey, mode) {
+      aiTableSortState[raceKey] = mode;
+      renderRaceViews();
+    }
+
+    function computeHorseEvMap(horses) {
+      const map = {};
+      if (!Array.isArray(horses) || !horses.length) return map;
+      const hasM3Win = horses.some((h) => Number(h.probHybWin || 0) > 0);
+      const hasM3Top3 = horses.some((h) => Number(h.probHybTop3 || 0) > 0);
+      let sumInv = 0;
+      horses.forEach((h) => {
+        const od = Number(h.odds || 0);
+        if (od > 0) sumInv += 1.0 / od;
+      });
+      const slots = horses.length <= 7 ? 2 : 3;
+      horses.forEach((h) => {
+        const u = Number(h.umaban);
+        const odds = Number(h.odds || 0);
+        const effWin = (hasM3Win && Number(h.probHybWin || 0) > 0) ? Number(h.probHybWin) : Number(h.probWin || 0);
+        const winEv = (odds > 0 && effWin > 0) ? (effWin / 100.0) * odds : 0;
+        const aiT3 = Number(h.probTop3 || 0);
+        let aiGap = 0;
+        if (sumInv > 0 && odds > 0) {
+          const mktWin = Math.min(0.99, Math.max(0.0001, (1.0 / odds) / sumInv));
+          const mktT3Pct = (1.0 - Math.pow(1.0 - mktWin, slots)) * 100.0;
+          aiGap = aiT3 - mktT3Pct;
+        } else if (hasM3Top3 && Number(h.probHybTop3 || 0) > 0) {
+          aiGap = aiT3 - Number(h.probHybTop3);
+        }
+        map[u] = { effWin, winEv, aiGap, hasM3Win };
+      });
+      return map;
+    }
+
     function setBetCardTab(raceKey, mode) {
       betCardTabState[raceKey] = mode;
       renderRaceViews();
@@ -1038,8 +1093,52 @@
 
       const mode = betCardTabState[raceKey] || 'hit';
       const isPay = mode === 'pay';
+      const isEv = mode === 'ev';
       const cur = isPay ? plan.pay : plan.hit;
       const wideOdds = buildWideOddsLookup(raceKey);
+
+      // 🔥 単勝EV 算出 (M3単勝EV >= 0.85)
+      const evMap = computeHorseEvMap(aiRace.horses);
+      const evSorted = [...aiRace.horses]
+        .map((h) => ({ h, ...(evMap[Number(h.umaban)] || { effWin: 0, winEv: 0, aiGap: 0, hasM3Win: false }) }))
+        .filter((x) => x.winEv > 0)
+        .sort((a, b) => b.winEv - a.winEv);
+      const evPicks = evSorted.filter((x) => x.winEv >= 0.85);
+      const isLiveNow = Boolean(liveOddsStore && liveOddsStore[raceKey]);
+      const renderEvRow = (x, isRef) => {
+        const pillCls = x.winEv >= 0.95 ? 'ev-pill-hi' : (x.winEv >= 0.85 ? 'ev-pill-ok' : 'ev-pill-low');
+        const gapHtml = x.aiGap >= 5.0 ? `<span class="gap-pill">AI+${x.aiGap.toFixed(0)}%</span>` : '';
+        const odStr = Number(x.h.odds || 0) > 0 ? `${Number(x.h.odds).toFixed(1)}倍` : '-';
+        return `
+          <div class="ev-pick-row ${isRef ? 'is-ref' : ''}">
+            <div class="ev-pick-left">
+              ${umaBadgeHtml(x.h.waku, x.h.umaban)}
+              <span style="font-weight:700;">${esc(x.h.name)}</span>
+              ${gapHtml}
+            </div>
+            <div class="ev-pick-right">
+              <span style="color:#475569;font-size:11px;">${x.hasM3Win ? 'M3' : 'AI'} ${x.effWin.toFixed(1)}% / ${odStr}</span>
+              <span class="ev-pill ${pillCls}">EV ${x.winEv.toFixed(2)}</span>
+            </div>
+          </div>`;
+      };
+      const evBodyHtml = `
+        <div class="bet-sec">
+          <div class="bet-sec-top">
+            <div class="bet-sec-title"><span class="bet-kind-tag" style="background:#ea580c;color:#fff;">単勝EV</span>M3勝率 × 単勝オッズ ≧ 0.85</div>
+            <div class="bet-badges">
+              <span class="bet-pts-badge">${evPicks.length}頭</span>
+            </div>
+          </div>
+          ${evPicks.length > 0
+            ? `<div class="ev-pick-list">${evPicks.map((x) => renderEvRow(x, false)).join('')}</div>`
+            : `<div class="bet-note" style="margin-top:6px;">このレースは <b>EV ≧ 0.85</b> の該当馬なし（参考：EV上位3頭）</div>
+               <div class="ev-pick-list">${evSorted.slice(0, 3).map((x) => renderEvRow(x, true)).join('')}</div>`
+          }
+          <div class="bet-note" style="margin-top:8px;">
+            検証基準：M3単勝EV ≧ 0.85（4年間ROI 90〜93%）。${isLiveNow ? '📡ライブオッズ反映済み' : '※現在は事前オッズ算出（📡オッズ取得で最新EVに更新）'}
+          </div>
+        </div>`;
 
       const renderUmas = (umas) => [...umas].sort((a, b) => a - b).map((u) => {
         const h = plan.byUma[u];
@@ -1093,8 +1192,9 @@
         <div class="bet-card">
           <div class="bet-card-head">
             <div class="bet-tabs">
-              <button class="bet-tab ${!isPay ? 'active-hit' : ''}" onclick="setBetCardTab('${esc(raceKey)}','hit')">🎯 的中特化</button>
-              <button class="bet-tab ${isPay ? 'active-pay' : ''}" onclick="setBetCardTab('${esc(raceKey)}','pay')">💎 配当特化</button>
+              <button class="bet-tab ${mode === 'hit' ? 'active-hit' : ''}" onclick="setBetCardTab('${esc(raceKey)}','hit')">🎯 的中</button>
+              <button class="bet-tab ${isPay ? 'active-pay' : ''}" onclick="setBetCardTab('${esc(raceKey)}','pay')">💎 配当</button>
+              <button class="bet-tab ${isEv ? 'active-ev' : ''}" onclick="setBetCardTab('${esc(raceKey)}','ev')">🔥 単勝EV${evPicks.length ? `<span class="bet-ev-cnt">${evPicks.length}</span>` : ''}</button>
             </div>
             <div class="bet-head-meta">
               ${srcBadge}
@@ -1103,7 +1203,8 @@
             </div>
           </div>
           <div class="bet-body">
-            <div class="bet-sec ${isPay ? 'is-pay' : ''}">
+            ${isEv ? evBodyHtml : ''}
+            <div class="bet-sec ${isPay ? 'is-pay' : ''} ${isEv ? 'hidden' : ''}">
               <div class="bet-sec-top">
                 <div class="bet-sec-title"><span class="bet-kind-tag bk-wide">ワイド</span>${esc(cur.wide.method)}</div>
                 <div class="bet-badges">
@@ -1119,7 +1220,7 @@
               </details>
             </div>
 
-            <div class="bet-sec ${isPay ? 'is-pay' : ''}">
+            <div class="bet-sec ${isPay ? 'is-pay' : ''} ${isEv ? 'hidden' : ''}">
               <div class="bet-sec-top">
                 <div class="bet-sec-title"><span class="bet-kind-tag bk-trio">3連複</span>${esc(cur.trio.method)}</div>
                 <div class="bet-badges">
@@ -2685,22 +2786,38 @@
       if (!aiRace) return `<div class="card"><h2>① AI数値（v11）</h2><div class="helper">このレースのAI予測データはまだ同期されていません。</div></div>`;
       const expandKey = `ai_${raceKey || aiRace.shortKey}`;
       const hasM3 = aiRace.horses.some((h) => Number(h.probHybTop3 || 0) > 0);
-      const sorted = [...aiRace.horses].sort((a, b) => {
+      const evMap = computeHorseEvMap(aiRace.horses);
+      const abilityOrd = [...aiRace.horses].sort((a, b) => {
         const pa = (hasM3 && Number(a.probHybTop3 || 0) > 0) ? Number(a.probHybTop3) : Number(a.probTop3 || 0);
         const pb = (hasM3 && Number(b.probHybTop3 || 0) > 0) ? Number(b.probHybTop3) : Number(b.probTop3 || 0);
         return pb - pa;
       });
+      const abilityRankMap = {};
+      abilityOrd.forEach((h, i) => { abilityRankMap[Number(h.umaban)] = i + 1; });
+      const sortKey = raceKey || aiRace.shortKey;
+      const aiSortMode = aiTableSortState[sortKey] || 'ability';
+      const sorted = aiSortMode === 'ev'
+        ? [...abilityOrd].sort((a, b) => {
+            const ea = (evMap[Number(a.umaban)] || {}).winEv || 0;
+            const eb = (evMap[Number(b.umaban)] || {}).winEv || 0;
+            return eb !== ea ? (eb - ea) : (abilityRankMap[Number(a.umaban)] - abilityRankMap[Number(b.umaban)]);
+          })
+        : abilityOrd;
       const tb = getEffectiveTbForRace(aiRace);
       const tbNote = (tb.waku !== 'flat' || tb.pace !== 'flat') ? `TB(${tb.waku}/${tb.pace})` : 'AI基準';
       const isExpanded = expandedCards.has(expandKey);
       const restCount = Math.max(0, sorted.length - DEFAULT_SHOW_COUNT);
 
       const rows = sorted.map((h, idx) => {
-        const aiRank = idx + 1;
+        const aiRank = abilityRankMap[Number(h.umaban)] || (idx + 1);
         const isExtra = idx >= DEFAULT_SHOW_COUNT;
         const tbBadge = getTbMatchBadge(h.waku, h.style, aiRace);
         const ckBadge = chokyoBadgeHtml(h.chokyoRank);
         const wrBadge = wideRoleBadgeHtml(h.wideRole);
+        const evInfo = evMap[Number(h.umaban)] || { winEv: 0, aiGap: 0 };
+        const gapBadge = evInfo.aiGap >= 5.0 ? `<span class="gap-pill">AI+${evInfo.aiGap.toFixed(0)}%</span>` : '';
+        const evCls = evInfo.winEv >= 0.95 ? 'ev-pill-hi' : (evInfo.winEv >= 0.85 ? 'ev-pill-ok' : 'ev-pill-low');
+        const evSub = evInfo.winEv > 0 ? `<div style="margin-top:2px;"><span class="ev-pill ${evCls}">EV ${evInfo.winEv.toFixed(2)}</span></div>` : '';
         const ckSub = h.chokyoDetail ? ` / ${formatChokyoDetailHtml(h.chokyoDetail)}` : '';
         const trCls = [h.wideRole === '消し' ? 'row-wide-cut' : '', (isExtra && !isExpanded) ? 'hidden' : ''].filter(Boolean).join(' ');
         const extraAttr = isExtra ? ` data-extra="${esc(expandKey)}"` : '';
@@ -2712,11 +2829,11 @@
             <td>
               <span class="tag ${aiRank <= 3 ? 'tag-blue' : 'tag-gray'}">${aiRank}位</span>${wrBadge}
               ${umaBadgeHtml(h.waku, h.umaban)}<span class="horse-name">${esc(h.name)}</span>
-              ${ckBadge}${tbBadge}
+              ${gapBadge}${ckBadge}${tbBadge}
               <div class="horse-sub" style="padding-left:2px;">${esc(h.jockey)} / 脚:${esc(h.style || '-')}${ckSub}</div>
             </td>
             <td style="font-weight:700;">${h.probTop3.toFixed(1)}%${m3Top3Sub}</td>
-            <td>${h.probWin.toFixed(1)}%${m3WinSub}</td>
+            <td>${h.probWin.toFixed(1)}%${m3WinSub}${evSub}</td>
             <td>${h.probMkt.toFixed(1)}%</td>
             <td>${h.pop ? h.pop + '人' : '-'}<div class="horse-sub">${h.odds ? h.odds + '倍' : '-'}</div>${plcSub}</td>
             <td style="white-space:nowrap;">
@@ -2747,6 +2864,12 @@
           </h2>
           ${buildBabaSwitchBar(aiRace, raceKey)}
           ${buildWidePlanBanner(aiRace)}
+                    <div class="ai-sort-bar">
+            <span class="ai-sort-lbl">並び順:</span>
+            <button type="button" class="ai-sort-pill ${aiSortMode === 'ability' ? 'on' : ''}" onclick="setAiTableSort('${esc(sortKey)}','ability')">能力順(M3/AI)</button>
+            <button type="button" class="ai-sort-pill ${aiSortMode === 'ev' ? 'on-ev' : ''}" onclick="setAiTableSort('${esc(sortKey)}','ev')">期待値順(EV)</button>
+            <span class="ai-sort-hint">EV≧0.85強調 / AI+は市場差</span>
+          </div>
           <div class="tbl-wrap">
             <table>
               <thead><tr><th>AI順 / 馬番・馬・調教</th><th>3着内</th><th>1着率</th><th>市場</th><th>人気/倍</th><th>ログ</th></tr></thead>
