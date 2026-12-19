@@ -422,6 +422,14 @@
     .wp-teppan { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; }
     .wp-yuryoku { background: #eff6ff; border: 1px solid #93c5fd; color: #1e40af; }
     .wp-konsen { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; }
+    .q-res { background: #334155; padding: 5px 8px; }
+    .res-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 9px; margin-bottom: 8px; border-radius: 8px; background: #f0fdf4; border: 1px solid #86efac; font-size: 12px; font-weight: 700; color: #166534; }
+    .res-hit { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 900; background: #16a34a; color: #fff; white-space: nowrap; }
+    .res-miss { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; background: #e2e8f0; color: #475569; white-space: nowrap; }
+    .fin-badge { display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: 900; margin-right: 3px; vertical-align: middle; }
+    .fin-1 { background: #facc15; color: #713f12; }
+    .fin-2 { background: #e2e8f0; color: #1e293b; }
+    .fin-3 { background: #fed7aa; color: #9a3412; }
   </style>
 </head>
 <body>
@@ -797,6 +805,46 @@
 
     let predStore = { updatedAt: '', geminiUpdatedAt: '', races: {}, geminiRaces: {} };
     let liveOddsStore = {};
+    let raceResultStore = {};
+    let fetchingResultSet = new Set();
+
+    async function fetchLiveResultForRace(raceKey) {
+      const aiRace = predStore.races && predStore.races[raceKey];
+      if (!aiRace || fetchingResultSet.has(raceKey)) return;
+      fetchingResultSet.add(raceKey);
+      renderRaceViews();
+      try {
+        const res = await gasApi('fetch_race_result', {
+          date: aiRace.date,
+          place: aiRace.place,
+          raceNo: aiRace.raceNo,
+        });
+        fetchingResultSet.delete(raceKey);
+        if (!res || !res.ok) {
+          renderRaceViews();
+          showToast((res && res.error) || '確定結果の取得に失敗しました');
+          return;
+        }
+        raceResultStore[raceKey] = res;
+        renderRaceViews();
+        const t3 = (res.top3 || []).map((x) => `${x.rank}着:${x.umaban}`).join(' / ');
+        showToast(`${aiRace.shortKey} 確定取得完了 (${t3})`);
+      } catch (err) {
+        fetchingResultSet.delete(raceKey);
+        renderRaceViews();
+        showToast('結果取得エラー: ' + err.message);
+      }
+    }
+
+    function finishBadgeHtml(raceKey, umaban) {
+      const res = raceResultStore && raceResultStore[raceKey];
+      if (!res || !res.rankMap) return '';
+      const rk = Number(res.rankMap[umaban] || res.rankMap[String(umaban)] || 0);
+      if (rk === 1) return `<span class="fin-badge fin-1">🥇1着</span>`;
+      if (rk === 2) return `<span class="fin-badge fin-2">🥈2着</span>`;
+      if (rk === 3) return `<span class="fin-badge fin-3">🥉3着</span>`;
+      return '';
+    }
     let fetchingOddsSet = new Set();
     let raceBabaMode = {};
     let wideSortMode = 'prob';
@@ -1146,7 +1194,7 @@
           <div class="bet-sec-top">
             <div class="bet-sec-title"><span class="bet-kind-tag" style="background:#ea580c;color:#fff;">単勝EV</span>M3勝率5%以上 × EV ≧ 0.85</div>
             <div class="bet-badges">
-              <span class="bet-pts-badge">${evPicksMain.length}頭</span>
+              ${evResBadge}<span class="bet-pts-badge">${evPicksMain.length}頭</span>
             </div>
           </div>
           ${evPicksMain.length > 0
@@ -1205,6 +1253,38 @@
       const trioDetailItems = [...cur.trio.tickets].sort((a, b) => (a[0]-b[0]) || (a[1]-b[1]) || (a[2]-b[2])).map((t) => `
         <div class="bet-tk"><span>${t[0]}-${t[1]}-${t[2]}</span></div>`).join('');
 
+      const resObj = raceResultStore && raceResultStore[raceKey];
+      let resBarHtml = '';
+      let wideResBadge = '';
+      let trioResBadge = '';
+      let evResBadge = '';
+      if (resObj) {
+        const medals = ['🥇', '🥈', '🥉'];
+        const top3Html = (resObj.top3 || []).slice(0, 3).map((x, idx) => {
+          const h = plan.byUma[x.umaban];
+          return `<span>${medals[idx] || (x.rank + '着')}${h ? umaBadgeHtml(h.waku, h.umaban) : x.umaban}</span>`;
+        }).join('');
+        resBarHtml = `<div class="res-bar"><span>🏁 確定</span>${top3Html}</div>`;
+
+        const wRet = cur.wide.tickets.reduce((acc, tk) => {
+          const k = `${Math.min(tk.pair[0], tk.pair[1])}-${Math.max(tk.pair[0], tk.pair[1])}`;
+          return acc + Number((resObj.wide && resObj.wide[k]) || 0);
+        }, 0);
+        wideResBadge = wRet > 0 ? `<span class="res-hit">✅的中 ${wRet.toLocaleString()}円</span>` : `<span class="res-miss">❌ハズレ</span>`;
+
+        const tRet = cur.trio.tickets.reduce((acc, t) => {
+          const k = [...t].sort((a, b) => a - b).join('-');
+          return acc + Number((resObj.trio && resObj.trio[k]) || 0);
+        }, 0);
+        trioResBadge = tRet > 0 ? `<span class="res-hit">✅的中 ${tRet.toLocaleString()}円</span>` : `<span class="res-miss">❌ハズレ</span>`;
+
+        const _evList = typeof evPicksMain !== 'undefined' ? evPicksMain : evPicks;
+        if (_evList.length > 0) {
+          const eRet = _evList.reduce((acc, x) => acc + Number((resObj.win && (resObj.win[x.h.umaban] || resObj.win[String(x.h.umaban)])) || 0), 0);
+          evResBadge = eRet > 0 ? `<span class="res-hit">✅的中 ${eRet.toLocaleString()}円</span>` : `<span class="res-miss">❌ハズレ</span>`;
+        }
+      }
+
       const srcBadge = plan.useHyb ? '' : `<span class="bet-rank-pill bet-rank-KEN">AI仮</span>`;
       const kenCloseBtn = isKen ? `<button class="bet-ken-close" onclick="toggleBetCardKen('${esc(raceKey)}')">折りたたむ ▴</button>` : '';
 
@@ -1223,12 +1303,13 @@
             </div>
           </div>
           <div class="bet-body">
+            ${resBarHtml}
             ${isEv ? evBodyHtml : ''}
             <div class="bet-sec ${isPay ? 'is-pay' : ''} ${isEv ? 'hidden' : ''}">
               <div class="bet-sec-top">
                 <div class="bet-sec-title"><span class="bet-kind-tag bk-wide">ワイド</span>${esc(cur.wide.method)}</div>
                 <div class="bet-badges">
-                  ${synHtml}${gamiHtml}
+                  ${wideResBadge}${synHtml}${gamiHtml}
                   <span class="bet-pts-badge">${cur.wide.tickets.length}点</span>
                 </div>
               </div>
@@ -1244,7 +1325,7 @@
               <div class="bet-sec-top">
                 <div class="bet-sec-title"><span class="bet-kind-tag bk-trio">3連複</span>${esc(cur.trio.method)}</div>
                 <div class="bet-badges">
-                  <span class="bet-pts-badge">${cur.trio.tickets.length}点</span>
+                  ${trioResBadge}<span class="bet-pts-badge">${cur.trio.tickets.length}点</span>
                 </div>
               </div>
               <div class="bet-cols">${renderCols(cur.trio.cols)}</div>
@@ -2799,7 +2880,9 @@
       const live = liveOddsStore[raceKey];
       const tm = live && live.officialDatetime ? live.officialDatetime.slice(11, 16) : '';
       const liveBadge = live ? `<span class="tag tag-green">📡${esc(tm || 'LIVE')}</span>` : '';
-      return `${liveBadge}<button type="button" class="qbtn q-live" ${loading ? 'disabled' : ''} onclick="fetchLiveOddsForRace('${esc(raceKey)}')">${loading ? '⏳取得中...' : '📡 オッズ・ワイド'}</button>`;
+      const resLoading = fetchingResultSet.has(raceKey);
+      const hasRes = Boolean(raceResultStore && raceResultStore[raceKey]);
+      return `${liveBadge}<button type="button" class="qbtn q-live" ${loading ? 'disabled' : ''} onclick="fetchLiveOddsForRace('${esc(raceKey)}')">${loading ? '⏳取得中...' : '📡 オッズ・ワイド'}</button><button type="button" class="qbtn q-res" ${resLoading ? 'disabled' : ''} onclick="fetchLiveResultForRace('${esc(raceKey)}')">${resLoading ? '⏳...' : (hasRes ? '🏁 結果済' : '🏁 結果')}</button>`;
     }
 
     function buildAiCard(aiRace, gemRace, raceKey) {
@@ -2847,7 +2930,7 @@
         return `
           <tr${extraAttr}${trCls ? ` class="${trCls}"` : ''}>
             <td>
-              <span class="tag ${aiRank <= 3 ? 'tag-blue' : 'tag-gray'}">${aiRank}位</span>${wrBadge}
+              ${finishBadgeHtml(raceKey, h.umaban)}<span class="tag ${aiRank <= 3 ? 'tag-blue' : 'tag-gray'}">${aiRank}位</span>${wrBadge}
               ${umaBadgeHtml(h.waku, h.umaban)}<span class="horse-name">${esc(h.name)}</span>
               ${gapBadge}${ckBadge}${tbBadge}
               <div class="horse-sub" style="padding-left:2px;">${esc(h.jockey)} / 脚:${esc(h.style || '-')}${ckSub}</div>
