@@ -459,6 +459,11 @@
           <div class="pill" data-val="win5" onclick="selectScope('win5', this)">WIN5用</div>
         </div>
 
+        <div style="margin-bottom:8px;">
+          <label style="margin-top:0;">開催日（直近4開催日を切替可）</label>
+          <select id="dateSelect" onchange="onDateChange()"></select>
+        </div>
+
         <div id="scopeSingleBox">
           <div class="row2">
             <div>
@@ -1189,6 +1194,23 @@
              <div class="ev-pick-list">${evPicksLong.map((x) => renderEvRow(x, true)).join('')}</div>
            </details>`
         : '';
+      {
+        const _resEv = raceResultStore && raceResultStore[raceKey];
+        const _evList = typeof evPicksMain !== 'undefined' ? evPicksMain : evPicks;
+        if (_resEv && _evList && _evList.length > 0) {
+          const _eRet = _evList.reduce((acc, x) => acc + Number((_resEv.win && (_resEv.win[x.h.umaban] || _resEv.win[String(x.h.umaban)])) || 0), 0);
+          evResBadge = _eRet > 0 ? `<span class="res-hit">✅的中 ${_eRet.toLocaleString()}円</span>` : `<span class="res-miss">❌ハズレ</span>`;
+        }
+      }
+      let evResBadge = '';
+      {
+        const _resEv = raceResultStore && raceResultStore[raceKey];
+        const _evList = typeof evPicksMain !== 'undefined' ? evPicksMain : evPicks;
+        if (_resEv && _evList && _evList.length > 0) {
+          const _eRet = _evList.reduce((acc, x) => acc + Number((_resEv.win && (_resEv.win[x.h.umaban] || _resEv.win[String(x.h.umaban)])) || 0), 0);
+          evResBadge = _eRet > 0 ? `<span class="res-hit">✅的中 ${_eRet.toLocaleString()}円</span>` : `<span class="res-miss">❌ハズレ</span>`;
+        }
+      }
       const evBodyHtml = `
         <div class="bet-sec">
           <div class="bet-sec-top">
@@ -1257,7 +1279,6 @@
       let resBarHtml = '';
       let wideResBadge = '';
       let trioResBadge = '';
-      let evResBadge = '';
       if (resObj) {
         const medals = ['🥇', '🥈', '🥉'];
         const top3Html = (resObj.top3 || []).slice(0, 3).map((x, idx) => {
@@ -1278,11 +1299,7 @@
         }, 0);
         trioResBadge = tRet > 0 ? `<span class="res-hit">✅的中 ${tRet.toLocaleString()}円</span>` : `<span class="res-miss">❌ハズレ</span>`;
 
-        const _evList = typeof evPicksMain !== 'undefined' ? evPicksMain : evPicks;
-        if (_evList.length > 0) {
-          const eRet = _evList.reduce((acc, x) => acc + Number((resObj.win && (resObj.win[x.h.umaban] || resObj.win[String(x.h.umaban)])) || 0), 0);
-          evResBadge = eRet > 0 ? `<span class="res-hit">✅的中 ${eRet.toLocaleString()}円</span>` : `<span class="res-miss">❌ハズレ</span>`;
-        }
+
       }
 
       const srcBadge = plan.useHyb ? '' : `<span class="bet-rank-pill bet-rank-KEN">AI仮</span>`;
@@ -1957,12 +1974,51 @@
       renderRaceViews();
     }
 
+    let selectedDate = '';
+
+    function getAvailableDates() {
+      const set = new Set();
+      Object.values(predStore.races || {}).forEach((r) => { if (r.date) set.add(r.date); });
+      Object.values(predStore.geminiRaces || {}).forEach((r) => { if (r.date) set.add(r.date); });
+      return [...set].sort().reverse();
+    }
+
+    function populateDateSelect() {
+      const dates = getAvailableDates();
+      const sel = document.getElementById('dateSelect');
+      if (!sel) return;
+      if (!dates.length) {
+        selectedDate = '';
+        sel.innerHTML = '<option value="">-</option>';
+        return;
+      }
+      if (!selectedDate || !dates.includes(selectedDate)) {
+        selectedDate = dates[0];
+      }
+      sel.innerHTML = dates.map((d, i) => `<option value="${esc(d)}">${esc(d)}${i === 0 ? ' (最新)' : ''}</option>`).join('');
+      sel.value = selectedDate;
+    }
+
+    function onDateChange() {
+      const sel = document.getElementById('dateSelect');
+      selectedDate = sel ? sel.value : '';
+      const allMeta = getAllRaceMeta();
+      const places = [...new Set(Object.values(allMeta).map((r) => r.place))]
+        .sort((a, b) => placeOrderIndex(a) - placeOrderIndex(b) || a.localeCompare(b));
+      const pSel = document.getElementById('placeSelect');
+      pSel.innerHTML = places.length
+        ? places.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join('')
+        : '<option value="">データなし</option>';
+      restoreWin5Selection(allMeta);
+      onPlaceChange();
+      if (currentScope === 'win5') renderWin5UI();
+    }
+
     function getAllRaceMeta() {
       const aiRaces = predStore.races || {};
       const gemRaces = predStore.geminiRaces || {};
-      const aiDates = Object.values(aiRaces).map((r) => r.date).filter(Boolean).sort();
-      const gemDates = Object.values(gemRaces).map((r) => r.date).filter(Boolean).sort();
-      const targetDate = aiDates.length ? aiDates[aiDates.length - 1] : (gemDates.length ? gemDates[gemDates.length - 1] : '');
+      const dates = getAvailableDates();
+      const targetDate = (selectedDate && dates.includes(selectedDate)) ? selectedDate : (dates[0] || '');
 
       const map = {};
       Object.keys(aiRaces).forEach((k) => {
@@ -2041,6 +2097,7 @@
         document.getElementById('syncStatus').textContent =
           `AI(v11): ${predStore.updatedAt || '未'} (${aiCnt}R) ｜ Gem: ${predStore.geminiUpdatedAt || '未'} (${gemCnt}R)`;
 
+        populateDateSelect();
         const allMeta = getAllRaceMeta();
         const prevPlace = document.getElementById('placeSelect').value;
         const prevRace = document.getElementById('raceSelect').value;
