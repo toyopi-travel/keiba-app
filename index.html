@@ -1103,15 +1103,28 @@
         .map((h) => ({ h, ...(evMap[Number(h.umaban)] || { effWin: 0, winEv: 0, aiGap: 0, hasM3Win: false }) }))
         .filter((x) => x.winEv > 0)
         .sort((a, b) => b.winEv - a.winEv);
-      const evPicks = evSorted.filter((x) => x.winEv >= 0.85);
+      const evPicksAll = evSorted.filter((x) => x.winEv >= 0.85);
+      const evPicksMain = evPicksAll
+        .filter((x) => x.effWin >= 5.0)
+        .sort((a, b) => ((b.effWin >= 10 ? 1 : 0) - (a.effWin >= 10 ? 1 : 0)) || (b.winEv - a.winEv));
+      const evPicksLong = evPicksAll.filter((x) => x.effWin < 5.0);
+      const evPicks = evPicksMain;
       const isLiveNow = Boolean(liveOddsStore && liveOddsStore[raceKey]);
       const renderEvRow = (x, isRef) => {
         const pillCls = x.winEv >= 0.95 ? 'ev-pill-hi' : (x.winEv >= 0.85 ? 'ev-pill-ok' : 'ev-pill-low');
+        const roleTag = isRef
+          ? ''
+          : (x.effWin >= 10.0
+              ? `<span class="ev-pill ev-pill-hi">🔥単勝勝負</span>`
+              : (x.effWin >= 5.0
+                  ? `<span class="ev-pill ev-pill-ok">💎中穴/紐</span>`
+                  : `<span class="ev-pill ev-pill-low">💣超大穴</span>`));
         const gapHtml = x.aiGap >= 5.0 ? `<span class="gap-pill">AI+${x.aiGap.toFixed(0)}%</span>` : '';
         const odStr = Number(x.h.odds || 0) > 0 ? `${Number(x.h.odds).toFixed(1)}倍` : '-';
         return `
           <div class="ev-pick-row ${isRef ? 'is-ref' : ''}">
             <div class="ev-pick-left">
+              ${roleTag}
               ${umaBadgeHtml(x.h.waku, x.h.umaban)}
               <span style="font-weight:700;">${esc(x.h.name)}</span>
               ${gapHtml}
@@ -1122,21 +1135,28 @@
             </div>
           </div>`;
       };
+      const longDetailsHtml = evPicksLong.length > 0
+        ? `<details class="bet-details" style="margin-top:8px;">
+             <summary>💣 超大穴メモを見る（${evPicksLong.length}頭・勝率5%未満／基本スルー）</summary>
+             <div class="ev-pick-list">${evPicksLong.map((x) => renderEvRow(x, true)).join('')}</div>
+           </details>`
+        : '';
       const evBodyHtml = `
         <div class="bet-sec">
           <div class="bet-sec-top">
-            <div class="bet-sec-title"><span class="bet-kind-tag" style="background:#ea580c;color:#fff;">単勝EV</span>M3勝率 × 単勝オッズ ≧ 0.85</div>
+            <div class="bet-sec-title"><span class="bet-kind-tag" style="background:#ea580c;color:#fff;">単勝EV</span>M3勝率5%以上 × EV ≧ 0.85</div>
             <div class="bet-badges">
-              <span class="bet-pts-badge">${evPicks.length}頭</span>
+              <span class="bet-pts-badge">${evPicksMain.length}頭</span>
             </div>
           </div>
-          ${evPicks.length > 0
-            ? `<div class="ev-pick-list">${evPicks.map((x) => renderEvRow(x, false)).join('')}</div>`
-            : `<div class="bet-note" style="margin-top:6px;">このレースは <b>EV ≧ 0.85</b> の該当馬なし（参考：EV上位3頭）</div>
-               <div class="ev-pick-list">${evSorted.slice(0, 3).map((x) => renderEvRow(x, true)).join('')}</div>`
+          ${evPicksMain.length > 0
+            ? `<div class="ev-pick-list">${evPicksMain.map((x) => renderEvRow(x, false)).join('')}</div>`
+            : `<div class="bet-note" style="margin-top:6px;">実用圏（M3勝率5%以上×EV≧0.85）の該当馬なし（参考：EV上位3頭）</div>
+               <div class="ev-pick-list">${evSorted.filter((x) => x.effWin >= 5.0).slice(0, 3).map((x) => renderEvRow(x, true)).join('')}</div>`
           }
+          ${longDetailsHtml}
           <div class="bet-note" style="margin-top:8px;">
-            検証基準：M3単勝EV ≧ 0.85（4年間ROI 90〜93%）。${isLiveNow ? '📡ライブオッズ反映済み' : '※現在は事前オッズ算出（📡オッズ取得で最新EVに更新）'}
+            🔥10%以上＝単勝/軸候補・💎5〜10%＝ワイド相手/連複ヒモ。${isLiveNow ? '📡ライブオッズ反映済み' : '※現在は事前オッズ算出（📡オッズ取得で最新EVに更新）'}
           </div>
         </div>`;
 
