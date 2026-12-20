@@ -1844,6 +1844,12 @@
         }
         liveOddsStore[raceKey] = res;
         applyRaceBabaMode(raceKey);
+        try {
+          const rWrap = await gasApi('get_race_results');
+          if (rWrap && rWrap.ok && rWrap.results && typeof rWrap.results === 'object') {
+            Object.assign(raceResultStore, rWrap.results);
+          }
+        } catch (e) {}
         win5BuildSig = '';
         renderRaceViews();
         const tm = res.officialDatetime ? res.officialDatetime.slice(11, 16) : '最新';
