@@ -526,22 +526,22 @@
 
         <details class="acc">
           <summary>
-            <span>🧭 当日TB設定（<span id="tbAutoBadge" class="tag tag-gray">フラット</span>）</span>
+            <span>🧭 当日TB目印（数値変更なし：<span id="tbAutoBadge" class="tag tag-gray">フラット</span>）</span>
             <span>▼</span>
           </summary>
-          <label>枠バイアス（手動上書き可）</label>
+          <label>枠バイアス（目印のみ・微差の順張り傾向）</label>
           <div class="pill-group" id="tbWaku">
             <div class="pill" data-val="in" onclick="selectTb('tbWaku', this)">内枠有利</div>
             <div class="pill selected" data-val="flat" onclick="selectTb('tbWaku', this)">フラット</div>
             <div class="pill" data-val="out" onclick="selectTb('tbWaku', this)">外枠有利</div>
           </div>
-          <label>脚質バイアス（手動上書き可）</label>
+          <label>脚質バイアス（目印のみ・⚠順張り注意：過剰人気警戒）</label>
           <div class="pill-group" id="tbPace">
             <div class="pill" data-val="front" onclick="selectTb('tbPace', this)">前残り</div>
             <div class="pill selected" data-val="flat" onclick="selectTb('tbPace', this)">フラット</div>
             <div class="pill" data-val="back" onclick="selectTb('tbPace', this)">差し有利</div>
           </div>
-          <div id="tbSummaryInfo" class="helper">※AI数値は一切書き換えません。TB判定は各馬の[TB合致/逆行]バッジ表示のみに使用します。</div>
+          <div id="tbSummaryInfo" class="helper">※AI数値・買い目は変わりません（出馬表の[TB合致/逆行]目印のみ）。馬場状態による数値変更は下の「馬場切替」を使用します。</div>
           <label style="margin-top:10px;">🧲 k-bias 結果テキスト貼り付け（自動判別）</label>
           <textarea id="tbRawInput" rows="4" placeholder="【結果】中山11R ラピスラズリS｜芝1200m/良(16頭)&#10;| 着 | 枠/番 | 馬名(人気) | 通過順 | ..."></textarea>
           <div class="row2">
@@ -2082,10 +2082,21 @@
 
     function selectTb(groupId, el) {
       selectPill(groupId, el);
-      tbManualOverride = true;
+      const w = getSelectedPill('tbWaku');
+      const p = getSelectedPill('tbPace');
+      const wMap = { in: '内枠', out: '外枠' };
+      const pMap = { front: '前残り', back: '差し' };
+      const labels = [wMap[w], pMap[p]].filter(Boolean);
       const badge = document.getElementById('tbAutoBadge');
-      badge.textContent = '手動設定';
-      badge.className = 'tag tag-yellow';
+      if (labels.length === 0) {
+        tbManualOverride = false;
+        badge.textContent = 'フラット';
+        badge.className = 'tag tag-gray';
+      } else {
+        tbManualOverride = true;
+        badge.textContent = labels.join('・');
+        badge.className = 'tag tag-yellow';
+      }
       renderRaceViews();
     }
 
