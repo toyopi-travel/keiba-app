@@ -2822,18 +2822,91 @@
       const lines = raw.split(/\r?\n/);
       const parsedRaces = [];
       let cur = null;
+      let curSection = null;
+      let inRaceTable = false;
+
+      const flushCur = () => {
+        if (cur && cur.top3.length > 0) parsedRaces.push(cur);
+        cur = null;
+      };
 
       lines.forEach((line) => {
         const l = line.trim();
-        const hm = l.match(/【結果】\s*([^\d\s]+?)(\d+)R.*?(芝|ダ|ダート)\s*\d+m\s*\/\s*([^\(\s]+)/);
+        if (!l) return;
+
+        // 形式1: 【結果】中山11R ... 芝1200m/良(16頭)
+        const hm = l.match(/【結果】\s*([^\d\s]+?)(\d+)R.*?(芝|ダート|ダ)\s*\d+m\s*\/\s*([^\(\s]+)/);
         if (hm) {
-          if (cur) parsedRaces.push(cur);
-          cur = { place: hm[1].trim(), raceNo: Number(hm[2]), surface: hm[3].startsWith('ダ') ? 'ダ' : '芝', going: hm[4].trim(), top3: [] };
+          flushCur();
+          curSection = null;
+          inRaceTable = false;
+          cur = {
+            place: hm[1].trim(),
+            raceNo: Number(hm[2]),
+            surface: hm[3].startsWith('ダ') ? 'ダ' : '芝',
+            going: hm[4].trim(),
+            top3: [],
+            fmt: 'kekka'
+          };
           return;
         }
-        if (cur && /^\|/.test(l) && !/^\|[\s\-:|]+\|$/.test(l)) {
-          const cols = l.split('|').map((c) => c.trim()).filter((c) => c !== '');
-          if (cols.length >= 4 && /^[123]着?$/.test(cols[0])) {
+
+        // 形式2: 当日トラックバイアス集計のセクション見出し (## 中山｜芝（...）)
+        if (/^##\s+/.test(l)) {
+          flushCur();
+          inRaceTable = false;
+          const sm = l.match(/^##\s*([^\s｜|]+)\s*[｜|]\s*(芝|ダート|ダ)/);
+          curSection = sm ? { place: sm[1].trim(), surface: sm[2].startsWith('ダ') ? 'ダ' : '芝' } : null;
+          return;
+        }
+
+        if (/^###\s+/.test(l)) {
+          if (curSection && l.includes('確定レース一覧')) {
+            inRaceTable = true;
+          } else {
+            flushCur();
+            inRaceTable = false;
+          }
+          return;
+        }
+
+        if (/^---+$/.test(l)) {
+          flushCur();
+          inRaceTable = false;
+          return;
+        }
+
+        // テーブル行パース（先頭・末尾の | のみ除去して空セルの列位置を維持）
+        if (/^\|/.test(l) && !/^\|[\s\-:|]+\|$/.test(l)) {
+          const cols = l.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+
+          // 形式2: 確定レース一覧テーブル | R | 条件 | 着 | 枠/番 | 馬名 | 通過順 | ...
+          if (curSection && inRaceTable && cols.length >= 6) {
+            const rm = cols[0].match(/^(\d+)R$/);
+            if (rm) {
+              flushCur();
+              const cm = cols[1].match(/(芝|ダート|ダ)\s*\d+m\s*\/\s*([^\(\s]+)/);
+              cur = {
+                place: curSection.place,
+                raceNo: Number(rm[1]),
+                surface: cm ? (cm[1].startsWith('ダ') ? 'ダ' : '芝') : curSection.surface,
+                going: cm ? cm[2].trim() : '',
+                top3: [],
+                fmt: 'summary'
+              };
+            }
+            if (cur && cur.fmt === 'summary' && /^[123]着?$/.test(cols[2])) {
+              const wm = cols[3].match(/^(\d+)\s*\/\s*(\d+)$/);
+              const waku = wm ? Number(wm[1]) : 0;
+              const passNums = (cols[5].match(/\d+/g) || []).map(Number);
+              const c4 = passNums.length > 0 ? passNums[passNums.length - 1] : null;
+              if (waku > 0) cur.top3.push({ waku, c4 });
+            }
+            return;
+          }
+
+          // 形式1: 【結果】テーブル | 着 | 枠/番 | 馬名 | 通過順 | ...
+          if (cur && cur.fmt === 'kekka' && cols.length >= 4 && /^[123]着?$/.test(cols[0])) {
             const wm = cols[1].match(/^(\d+)\s*\/\s*(\d+)/);
             const waku = wm ? Number(wm[1]) : 0;
             const passNums = (cols[3].match(/\d+/g) || []).map(Number);
@@ -2842,8 +2915,12 @@
           }
         }
       });
-      if (cur) parsedRaces.push(cur);
-      if (parsedRaces.length === 0) { showToast('【結果】形式を読み取れませんでした'); return; }
+      flushCur();
+
+      if (parsedRaces.length === 0) {
+        showToast('結果テキスト（【結果】またはTB集計形式）を読み取れませんでした');
+        return;
+      }
 
       const groups = {};
       parsedRaces.forEach((rc) => {
@@ -2855,8 +2932,8 @@
       tbAutoMap = {}; tbManualOverride = false;
       Object.keys(groups).forEach((k) => {
         const list = groups[k].sort((a, b) => a.raceNo - b.raceNo);
-        const latestGoing = list[list.length - 1].going;
-        const active = list.filter((rc) => rc.going === latestGoing);
+        const latestGoing = list[list.length - 1].going || '不明';
+        const active = list.filter((rc) => (rc.going || '不明') === latestGoing);
         let inCnt = 0, outCnt = 0, frontCnt = 0, backCnt = 0, totalH = 0;
         active.forEach((rc) => {
           rc.top3.forEach((h) => {
