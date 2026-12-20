@@ -821,6 +821,21 @@
     let jraBabaStore = { updatedAt: '', places: {} };
     let fetchingJraBaba = false;
 
+    function applyJraBabaToRaces() {
+      const places = (jraBabaStore && jraBabaStore.places) || {};
+      const races = (predStore && predStore.races) || {};
+      Object.values(races).forEach((r) => {
+        const b = places[r.place];
+        if (!b || !b.kaisaiYmd || b.kaisaiYmd.length !== 8) return;
+        const bDate = `${b.kaisaiYmd.slice(0,4)}-${b.kaisaiYmd.slice(4,6)}-${b.kaisaiYmd.slice(6,8)}`;
+        if (r.date !== bDate) return;
+        if (b.weather) r.weather = b.weather;
+        const isTurf = String(r.surface || '').includes('芝');
+        const liveBaba = isTurf ? b.baTurf : b.baDirt;
+        if (liveBaba) r.babaOfficial = liveBaba;
+      });
+    }
+
     async function fetchJraBaba(force) {
       if (fetchingJraBaba) return;
       fetchingJraBaba = true;
@@ -829,6 +844,7 @@
         fetchingJraBaba = false;
         if (res && res.ok && res.places) {
           jraBabaStore = res;
+          applyJraBabaToRaces();
           renderRaceViews();
           if (force) showToast(`JRA公式馬場を更新しました (${Object.keys(res.places).length}場)`);
         } else if (force) {
@@ -843,34 +859,40 @@
     function buildJraBabaBar(place) {
       const b = jraBabaStore && jraBabaStore.places && jraBabaStore.places[place];
       if (!b) {
-        return `<div class="jra-baba-box" style="display:flex;justify-content:space-between;align-items:center;"><span>🌱 JRA公式馬場（クッション値・含水率）：未取得</span><button type="button" class="jb-btn" onclick="fetchJraBaba(true)">取得</button></div>`;
+        return `<div class="jra-baba-box" style="display:flex;justify-content:space-between;align-items:center;"><span>🌱 JRA公式馬場（天候・ク値・含水率）：未取得</span><button type="button" class="jb-btn" onclick="fetchJraBaba(true)">取得</button></div>`;
       }
-      const qHtml = b.cushion !== null
+      const wIcon = b.weather ? (b.weather.includes('雨') ? '☔' : (b.weather.includes('曇') ? '☁' : (b.weather.includes('雪') ? '⛄' : '☀'))) : '';
+      const wText = b.weather ? `${wIcon}${esc(b.weather)}` : '';
+      const condText = (b.baTurf || b.baDirt)
+        ? `芝:${esc(b.baTurf || '-')}/ダ:${esc(b.baDirt || '-')}`
+        : '';
+      const qHtml = b.cushion !== null && b.cushion !== undefined
         ? (b.cushion < 9.0
-            ? `<span class="jb-warn">ク値 ${b.cushion.toFixed(1)}(${esc(b.cushionLabel)})</span>`
+            ? `<span class="jb-warn">ク値 ${Number(b.cushion).toFixed(1)}(${esc(b.cushionLabel)})</span>`
             : (b.cushion >= 10.5
-                ? `<span class="jb-fast">ク値 ${b.cushion.toFixed(1)}(${esc(b.cushionLabel)})</span>`
-                : `<b>ク値 ${b.cushion.toFixed(1)}</b>(${esc(b.cushionLabel)})`))
+                ? `<span class="jb-fast">ク値 ${Number(b.cushion).toFixed(1)}(${esc(b.cushionLabel)})</span>`
+                : `<b>ク値 ${Number(b.cushion).toFixed(1)}</b>(${esc(b.cushionLabel)})`))
         : '';
-      const tHtml = b.turfGoal !== null
-        ? `<span class="${b.turfGoal >= 12.0 ? 'jb-warn' : ''}">芝 ${b.turfGoal.toFixed(1)}/${b.turf4c !== null ? b.turf4c.toFixed(1) : '-'}%</span>`
+      const tHtml = b.turfGoal !== null && b.turfGoal !== undefined
+        ? `<span class="${b.turfGoal >= 12.0 ? 'jb-warn' : ''}">芝 ${Number(b.turfGoal).toFixed(1)}/${b.turf4c !== null ? Number(b.turf4c).toFixed(1) : '-'}%</span>`
         : '';
-      const dHtml = b.dirtGoal !== null
-        ? `ダ ${b.dirtGoal.toFixed(1)}/${b.dirt4c !== null ? b.dirt4c.toFixed(1) : '-'}%`
+      const dHtml = b.dirtGoal !== null && b.dirtGoal !== undefined
+        ? `ダ ${Number(b.dirtGoal).toFixed(1)}/${b.dirt4c !== null ? Number(b.dirt4c).toFixed(1) : '-'}%`
         : '';
-      const parts = [b.course ? esc(b.course) : '', qHtml, tHtml, dHtml].filter(Boolean).join(' ｜ ');
+      const headParts = [b.course ? esc(b.course) : '', wText, condText].filter(Boolean).join(' ');
+      const numParts = [qHtml, tHtml, dHtml].filter(Boolean).join(' ｜ ');
 
       return `
         <details class="jra-baba-box">
           <summary>
-            <span>🌱 ${esc(place)} ${parts}</span>
+            <span>🌱 ${esc(place)} ${headParts}${numParts ? ' ｜ ' + numParts : ''}</span>
             <button type="button" class="jb-btn" onclick="event.preventDefault();event.stopPropagation();fetchJraBaba(true);">🔄</button>
           </summary>
           <div class="jra-baba-meta">
-            ${b.cushionTime ? `<div>・測定：${esc(b.cushionTime)}</div>` : ''}
+            ${b.cushionTime ? `<div>・ク値測定：${esc(b.cushionTime)}</div>` : ''}
+            ${b.moistTime ? `<div>・含水率測定：${esc(b.moistTime)}</div>` : ''}
             ${b.turfState ? `<div>・芝状態：${esc(b.turfState)}</div>` : ''}
-            ${b.rainInfo ? `<div>・降雨：${esc(b.rainInfo)}</div>` : ''}
-            <div style="color:#6b7280;margin-top:2px;">出典: JRA公式馬場情報（取得 ${esc(jraBabaStore.updatedAt || '-')}）</div>
+            <div style="color:#6b7280;margin-top:2px;">出典: JRA公式リアルタイム馬場（取得 ${esc(jraBabaStore.updatedAt || '-')}）</div>
           </div>
         </details>
       `;
