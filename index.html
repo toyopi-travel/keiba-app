@@ -990,6 +990,64 @@
     let win5BuildSig = '';
 
     const WIN5_STORAGE_KEY = 'keiba_win5_selected_v4';
+    const TB_STORAGE_KEY = 'keiba_tb_state_v1';
+
+    function getTodayLocalYmd() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function updateManualTbBadge() {
+      const w = getSelectedPill('tbWaku');
+      const p = getSelectedPill('tbPace');
+      const wMap = { in: '内枠', out: '外枠' };
+      const pMap = { front: '前残り', back: '差し' };
+      const labels = [wMap[w], pMap[p]].filter(Boolean);
+      const badge = document.getElementById('tbAutoBadge');
+      if (!badge) return;
+      if (labels.length === 0) {
+        tbManualOverride = false;
+        badge.textContent = 'フラット';
+        badge.className = 'tag tag-gray';
+      } else {
+        tbManualOverride = true;
+        badge.textContent = labels.join('・');
+        badge.className = 'tag tag-yellow';
+      }
+    }
+
+    function saveTbState() {
+      try {
+        localStorage.setItem(TB_STORAGE_KEY, JSON.stringify({
+          date: getTodayLocalYmd(),
+          tbAutoMap: tbAutoMap || {},
+          tbManualOverride: Boolean(tbManualOverride),
+          waku: getSelectedPill('tbWaku') || 'flat',
+          pace: getSelectedPill('tbPace') || 'flat'
+        }));
+      } catch (e) {}
+    }
+
+    function loadTbState() {
+      try {
+        const raw = localStorage.getItem(TB_STORAGE_KEY);
+        if (!raw) return;
+        const st = JSON.parse(raw);
+        if (!st || st.date !== getTodayLocalYmd()) {
+          localStorage.removeItem(TB_STORAGE_KEY);
+          return;
+        }
+        tbAutoMap = (st.tbAutoMap && typeof st.tbAutoMap === 'object') ? st.tbAutoMap : {};
+        tbManualOverride = Boolean(st.tbManualOverride);
+        setPillVal('tbWaku', st.waku || 'flat');
+        setPillVal('tbPace', st.pace || 'flat');
+        if (tbManualOverride) {
+          updateManualTbBadge();
+        } else {
+          applyAutoTbHeader();
+        }
+      } catch (e) {}
+    }
 
     function openChokyoModal() { document.getElementById('chokyoModal').classList.remove('hidden'); }
     function closeChokyoModal() { document.getElementById('chokyoModal').classList.add('hidden'); }
@@ -2097,6 +2155,7 @@
         badge.textContent = labels.join('・');
         badge.className = 'tag tag-yellow';
       }
+      saveTbState();
       renderRaceViews();
     }
 
@@ -2823,8 +2882,10 @@
         };
       });
 
+      tbManualOverride = false;
+      saveTbState();
       applyAutoTbHeader(); renderRaceViews();
-      showToast(`TB自動判別完了（${Object.keys(tbAutoMap).length}区分）`);
+      showToast(`TB自動判別完了（${Object.keys(tbAutoMap).length}区分・当日固定）`);
     }
 
     function applyAutoTbHeader() {
@@ -2854,6 +2915,7 @@
       tbAutoMap = {}; tbManualOverride = false;
       document.getElementById('tbRawInput').value = '';
       setPillVal('tbWaku', 'flat'); setPillVal('tbPace', 'flat');
+      try { localStorage.removeItem(TB_STORAGE_KEY); } catch (e) {}
       applyAutoTbHeader(); renderRaceViews();
       showToast('TB設定をリセットしました');
     }
@@ -3489,6 +3551,7 @@
     }
 
     window.onload = () => {
+      loadTbState();
       if (!getGasUrl() || !getApiToken()) {
         document.getElementById('syncStatus').textContent = '初回設定が必要です';
         openConfigModal();
