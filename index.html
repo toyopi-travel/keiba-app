@@ -437,6 +437,9 @@
     .jra-baba-meta { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #86efac; color: #374151; line-height: 1.5; font-size: 11px; }
     .jb-warn { background: #fef3c7; color: #92400e; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
     .jb-fast { background: #dbeafe; color: #1e40af; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+    .jra-baba-box.is-danger { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    .jra-baba-box.is-danger .jra-baba-meta { border-top-color: #fca5a5; }
+    .jb-danger { display: inline-block; background: #dc2626; color: #ffffff; padding: 1px 6px; border-radius: 4px; font-weight: 800; font-size: 10px; margin-right: 4px; vertical-align: middle; }
     .jb-btn { flex-shrink: 0; border: 1px solid #86efac; background: #fff; color: #166534; border-radius: 5px; padding: 2px 6px; font-size: 10px; font-weight: 700; cursor: pointer; }
   </style>
 </head>
@@ -857,10 +860,32 @@
       }
     }
 
-    function buildJraBabaBar(place) {
+    function getRainDangerInfo(raceObj) {
+      if (!raceObj || typeof raceObj !== 'object') return null;
+      const w = String(raceObj.weather || '');
+      const baba = String(raceObj.babaOfficial || '');
+      const isTurf = String(raceObj.surface || '').includes('芝');
+      if (!w.includes('雨')) return null;
+      if (isTurf && baba === '不良') {
+        return { label: '⚠ 雨×芝不良 警戒', note: '検証データ：芝・不良×雨系はAI1位3着率44.7%の最危険ゾーン（厚張り回避・KEN寄り推奨）' };
+      }
+      if (isTurf && baba === '重') {
+        return { label: '⚠ 雨×芝重 警戒', note: '検証データ：芝・重×雨系はAI1位3着率が約7pt低下（1ランク下げて軽め推奨）' };
+      }
+      if (!isTurf && baba === '不良') {
+        return { label: '⚠ 雨×ダ不良 警戒', note: '検証データ：ダ・不良×雨系はAI1位3着率が約12pt低下（厚張り注意）' };
+      }
+      return null;
+    }
+
+    function buildJraBabaBar(raceOrPlace) {
+      const raceObj = (raceOrPlace && typeof raceOrPlace === 'object') ? raceOrPlace : null;
+      const place = raceObj ? raceObj.place : String(raceOrPlace || '');
+      const danger = getRainDangerInfo(raceObj);
       const b = jraBabaStore && jraBabaStore.places && jraBabaStore.places[place];
       if (!b) {
-        return `<div class="jra-baba-box" style="display:flex;justify-content:space-between;align-items:center;"><span>🌱 JRA公式馬場（天候・ク値・含水率）：未取得</span><button type="button" class="jb-btn" onclick="fetchJraBaba(true)">取得</button></div>`;
+        const dBadge = danger ? `<span class="jb-danger">${esc(danger.label)}</span>` : '';
+        return `<div class="jra-baba-box ${danger ? 'is-danger' : ''}" style="display:flex;justify-content:space-between;align-items:center;"><span>${dBadge}🌱 JRA公式馬場（天候・ク値・含水率）：未取得</span><button type="button" class="jb-btn" onclick="fetchJraBaba(true)">取得</button></div>`;
       }
       const wIcon = b.weather ? (b.weather.includes('雨') ? '☔' : (b.weather.includes('曇') ? '☁' : (b.weather.includes('雪') ? '⛄' : '☀'))) : '';
       const wText = b.weather ? `${wIcon}${esc(b.weather)}` : '';
@@ -882,14 +907,16 @@
         : '';
       const headParts = [b.course ? esc(b.course) : '', wText, condText].filter(Boolean).join(' ');
       const numParts = [qHtml, tHtml, dHtml].filter(Boolean).join(' ｜ ');
+      const dangerBadge = danger ? `<span class="jb-danger">${esc(danger.label)}</span>` : '';
 
       return `
-        <details class="jra-baba-box">
+        <details class="jra-baba-box ${danger ? 'is-danger' : ''}">
           <summary>
-            <span>🌱 ${esc(place)} ${headParts}${numParts ? ' ｜ ' + numParts : ''}</span>
+            <span>${dangerBadge}🌱 ${esc(place)} ${headParts}${numParts ? ' ｜ ' + numParts : ''}</span>
             <button type="button" class="jb-btn" onclick="event.preventDefault();event.stopPropagation();fetchJraBaba(true);">🔄</button>
           </summary>
           <div class="jra-baba-meta">
+            ${danger ? `<div style="color:#b91c1c;font-weight:700;margin-bottom:3px;">・${esc(danger.note)}</div>` : ''}
             ${b.cushionTime ? `<div>・ク値測定：${esc(b.cushionTime)}</div>` : ''}
             ${b.moistTime ? `<div>・含水率測定：${esc(b.moistTime)}</div>` : ''}
             ${b.turfState ? `<div>・芝状態：${esc(b.turfState)}</div>` : ''}
@@ -3110,7 +3137,7 @@
               ${buildLiveOddsBtn(raceKey)}
             </span>
           </h2>
-          ${buildJraBabaBar(aiRace.place)}
+          ${buildJraBabaBar(aiRace)}
           ${buildBabaSwitchBar(aiRace, raceKey)}
           ${buildWidePlanBanner(aiRace)}
                     <div class="ai-sort-bar">
@@ -3295,7 +3322,7 @@
               ${buildLiveOddsBtn(raceKey)}
             </span>
           </h2>
-          ${buildJraBabaBar(aiRace.place)}
+          ${buildJraBabaBar(aiRace)}
           ${buildBabaSwitchBar(aiRace, raceKey)}
           ${banners}
           ${buildWidePlanBanner(aiRace)}
