@@ -430,6 +430,13 @@
     .fin-1 { background: #facc15; color: #713f12; }
     .fin-2 { background: #e2e8f0; color: #1e293b; }
     .fin-3 { background: #fed7aa; color: #9a3412; }
+    .jra-baba-box { margin-bottom: 8px; padding: 6px 9px; border-radius: 8px; background: #f0fdf4; border: 1px solid #bbf7d0; font-size: 11px; color: #166534; }
+    .jra-baba-box summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-weight: 700; }
+    .jra-baba-box summary::-webkit-details-marker { display: none; }
+    .jra-baba-meta { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #86efac; color: #374151; line-height: 1.5; font-size: 11px; }
+    .jb-warn { background: #fef3c7; color: #92400e; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+    .jb-fast { background: #dbeafe; color: #1e40af; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+    .jb-btn { border: 1px solid #86efac; background: #fff; color: #166534; border-radius: 5px; padding: 2px 6px; font-size: 10px; font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -791,6 +798,7 @@
         closeConfigModal();
         showToast('GASに接続しました！');
         loadPredictions(false);
+      fetchJraBaba(false);
         loadDashboard();
       } catch (err) {
         msg.textContent = '接続失敗: ' + err.message + '（GASの新しいバージョンをデプロイ済みか確認してください）';
@@ -810,6 +818,63 @@
 
     let predStore = { updatedAt: '', geminiUpdatedAt: '', races: {}, geminiRaces: {} };
     let liveOddsStore = {};
+    let jraBabaStore = { updatedAt: '', places: {} };
+    let fetchingJraBaba = false;
+
+    async function fetchJraBaba(force) {
+      if (fetchingJraBaba) return;
+      fetchingJraBaba = true;
+      try {
+        const res = await gasApi('fetch_jra_baba', { force: Boolean(force) });
+        fetchingJraBaba = false;
+        if (res && res.ok && res.places) {
+          jraBabaStore = res;
+          renderRaceViews();
+          if (force) showToast(`JRA公式馬場を更新しました (${Object.keys(res.places).length}場)`);
+        } else if (force) {
+          showToast((res && res.error) || 'JRA公式馬場の取得に失敗しました');
+        }
+      } catch (err) {
+        fetchingJraBaba = false;
+        if (force) showToast('馬場取得エラー: ' + err.message);
+      }
+    }
+
+    function buildJraBabaBar(place) {
+      const b = jraBabaStore && jraBabaStore.places && jraBabaStore.places[place];
+      if (!b) {
+        return `<div class="jra-baba-box" style="display:flex;justify-content:space-between;align-items:center;"><span>🌱 JRA公式馬場（クッション値・含水率）：未取得</span><button type="button" class="jb-btn" onclick="fetchJraBaba(true)">取得</button></div>`;
+      }
+      const qHtml = b.cushion !== null
+        ? (b.cushion < 9.0
+            ? `<span class="jb-warn">ク値 ${b.cushion.toFixed(1)}(${esc(b.cushionLabel)})</span>`
+            : (b.cushion >= 10.5
+                ? `<span class="jb-fast">ク値 ${b.cushion.toFixed(1)}(${esc(b.cushionLabel)})</span>`
+                : `<b>ク値 ${b.cushion.toFixed(1)}</b>(${esc(b.cushionLabel)})`))
+        : '';
+      const tHtml = b.turfGoal !== null
+        ? `<span class="${b.turfGoal >= 12.0 ? 'jb-warn' : ''}">芝 ${b.turfGoal.toFixed(1)}/${b.turf4c !== null ? b.turf4c.toFixed(1) : '-'}%</span>`
+        : '';
+      const dHtml = b.dirtGoal !== null
+        ? `ダ ${b.dirtGoal.toFixed(1)}/${b.dirt4c !== null ? b.dirt4c.toFixed(1) : '-'}%`
+        : '';
+      const parts = [b.course ? esc(b.course) : '', qHtml, tHtml, dHtml].filter(Boolean).join(' ｜ ');
+
+      return `
+        <details class="jra-baba-box">
+          <summary>
+            <span>🌱 ${esc(place)} ${parts}</span>
+            <button type="button" class="jb-btn" onclick="event.preventDefault();event.stopPropagation();fetchJraBaba(true);">🔄</button>
+          </summary>
+          <div class="jra-baba-meta">
+            ${b.cushionTime ? `<div>・測定：${esc(b.cushionTime)}</div>` : ''}
+            ${b.turfState ? `<div>・芝状態：${esc(b.turfState)}</div>` : ''}
+            ${b.rainInfo ? `<div>・降雨：${esc(b.rainInfo)}</div>` : ''}
+            <div style="color:#6b7280;margin-top:2px;">出典: JRA公式馬場情報（取得 ${esc(jraBabaStore.updatedAt || '-')}）</div>
+          </div>
+        </details>
+      `;
+    }
     let raceResultStore = {};
     let fetchingResultSet = new Set();
 
@@ -3022,6 +3087,7 @@
               ${buildLiveOddsBtn(raceKey)}
             </span>
           </h2>
+          ${buildJraBabaBar(aiRace.place)}
           ${buildBabaSwitchBar(aiRace, raceKey)}
           ${buildWidePlanBanner(aiRace)}
                     <div class="ai-sort-bar">
@@ -3206,6 +3272,7 @@
               ${buildLiveOddsBtn(raceKey)}
             </span>
           </h2>
+          ${buildJraBabaBar(aiRace.place)}
           ${buildBabaSwitchBar(aiRace, raceKey)}
           ${banners}
           ${buildWidePlanBanner(aiRace)}
