@@ -466,6 +466,22 @@
     .aist-race-badges { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
     .aist-mini { padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: 700; background: #f1f5f9; color: #475569; }
     .aist-mini.hit { background: #dcfce7; color: #166534; }
+    .mb-copy-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 10px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: 11px; }
+    .mb-copy-lbl { font-weight: 800; color: #475569; margin-right: 2px; }
+    .mb-copy-btn { border: 1px solid #cbd5e1; background: #fff; color: #1e293b; border-radius: 6px; padding: 3px 7px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .mb-copy-btn:active { background: #e2e8f0; }
+    .mb-tk-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .mb-tk-row input[type="text"] { flex: 1.2; padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; font-weight: 700; }
+    .mb-tk-row input[type="number"] { flex: 1; padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; text-align: right; }
+    .mb-del-x { border: 1px solid #fca5a5; background: #fef2f2; color: #b91c1c; border-radius: 6px; padding: 6px 9px; font-weight: 800; cursor: pointer; }
+    .mb-stake-pills { display: flex; gap: 5px; flex-wrap: wrap; margin: 6px 0 8px; }
+    .mb-stake-btn { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .mb-item-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; margin-bottom: 8px; background: #fff; }
+    .mb-item-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .mb-item-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+    .mb-chip { padding: 3px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; background: #f1f5f9; color: #334155; }
+    .mb-chip.hit { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .mb-item-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding-top: 6px; border-top: 1px dashed #e2e8f0; }
   </style>
 </head>
 <body>
@@ -687,13 +703,69 @@
       <div id="aiStatsBody"></div>
     </div>
 
-    <!-- ========== 3. 実馬券タブ（Step 3で本実装） ========== -->
+    <!-- ========== 3. 実馬券タブ（アレンジ買い目・自動採点・実収支） ========== -->
     <div id="tab-mybets" class="hidden">
       <div class="card">
-        <h2><span>🎫 実馬券ログ（アレンジ買い目・実収支）</span></h2>
-        <div class="helper">
-          次のステップ（Step 3）で、予想カードからのワンタップコピー・アレンジ編集（ワイド/3連複/単勝）・自動採点・スプレッドシート保存を追加します。
+        <h2>
+          <span>🎫 実馬券 収支サマリー</span>
+          <button class="qbtn q-res" onclick="fetchAllResultsForSelectedDate()">🏁 結果一括</button>
+        </h2>
+        <div class="aist-scope-bar">
+          <button id="mbScopeDay" class="aist-scope-btn active" onclick="setMyBetsScope('day')">選択日のみ</button>
+          <button id="mbScopeAll" class="aist-scope-btn" onclick="setMyBetsScope('all')">全期間通算</button>
         </div>
+        <div id="mbKpiArea"></div>
+      </div>
+
+      <div class="card" id="mbEditorCard">
+        <h2>
+          <span id="mbEditorTitle">📝 実馬券を記録・アレンジ編集</span>
+          <button type="button" class="qbtn" onclick="resetMyBetForm()">クリア</button>
+        </h2>
+        <input type="hidden" id="mbEditId" value="">
+        <div class="row2">
+          <div>
+            <label>対象レース</label>
+            <select id="mbRaceSelect"></select>
+          </div>
+          <div>
+            <label>券種</label>
+            <select id="mbBetType" onchange="onMyBetTypeChange()">
+              <option value="wide">ワイド（自動採点）</option>
+              <option value="trio">3連複（自動採点）</option>
+              <option value="win">単勝（自動採点）</option>
+              <option value="place">複勝（自動採点）</option>
+              <option value="umaren">馬連（自動採点）</option>
+              <option value="other">その他（手動払戻）</option>
+            </select>
+          </div>
+        </div>
+        <label>メモ（任意）</label>
+        <input id="mbLabel" type="text" placeholder="例: 🎯的中Wアレンジ（1点消し＋厚め）">
+
+        <label style="margin-top:10px;">買い目と金額（100円単位・組番はハイフン区切り）</label>
+        <div class="mb-stake-pills">
+          <button type="button" class="mb-stake-btn" onclick="setAllMyBetStakes(100)">全100円</button>
+          <button type="button" class="mb-stake-btn" onclick="setAllMyBetStakes(200)">全200円</button>
+          <button type="button" class="mb-stake-btn" onclick="setAllMyBetStakes(300)">全300円</button>
+          <button type="button" class="mb-stake-btn" onclick="setAllMyBetStakes(500)">全500円</button>
+          <button type="button" class="mb-stake-btn" onclick="setAllMyBetStakes(1000)">全1,000円</button>
+        </div>
+        <div id="mbTicketRows"></div>
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <button type="button" class="qbtn" style="flex:1;padding:8px;" onclick="addMyBetTicketRow('', 100)">＋ 1点追加</button>
+          <button type="button" class="qbtn q-jiku" style="flex:1.5;padding:8px;" onclick="saveMyBetFromForm()">💾 この実馬券を保存</button>
+        </div>
+        <div id="mbManualPayWrap" class="hidden" style="margin-top:8px;">
+          <label>手動払戻金額（その他券種・または手動上書き時のみ）</label>
+          <input id="mbManualPayout" type="number" inputmode="numeric" placeholder="空欄なら自動採点">
+        </div>
+        <div id="mbFormTotal" class="helper" style="margin-top:6px;font-weight:700;">合計: 0点 / 0円</div>
+      </div>
+
+      <div class="card">
+        <h2><span>📋 購入済み実馬券一覧</span></h2>
+        <div id="mbListArea"></div>
       </div>
     </div>
   </div>
@@ -1064,6 +1136,7 @@
               newlyFetched[rk] = res;
               okCnt++;
               saveRaceResultsLocal();
+            loadMyBetsFromGas();
             }
           } catch (e) {}
           await new Promise((r) => setTimeout(r, 350));
@@ -1074,6 +1147,7 @@
           } catch (e) {}
           renderRaceViews();
           if (!document.getElementById('tab-aistats').classList.contains('hidden')) renderAiStatsTab();
+          if (!document.getElementById('tab-mybets').classList.contains('hidden')) renderMyBetsTab();
           showToast(`確定結果 ${okCnt}/${pendingKeys.length}R を取得＆保存しました`);
         } else {
           showToast('新しく確定した結果はありませんでした');
@@ -1635,6 +1709,15 @@
 
       return `
         <div class="bet-card">
+          <div class="mb-copy-bar">
+            <span class="mb-copy-lbl">📝実馬券へ:</span>
+            <button type="button" class="mb-copy-btn" onclick="copyAiBetToMyBets('${esc(raceKey)}','w_hit')">🎯W</button>
+            <button type="button" class="mb-copy-btn" onclick="copyAiBetToMyBets('${esc(raceKey)}','t_hit')">🎯3複</button>
+            <button type="button" class="mb-copy-btn" onclick="copyAiBetToMyBets('${esc(raceKey)}','w_pay')">💎W</button>
+            <button type="button" class="mb-copy-btn" onclick="copyAiBetToMyBets('${esc(raceKey)}','t_pay')">💎3複</button>
+            <button type="button" class="mb-copy-btn" onclick="copyAiBetToMyBets('${esc(raceKey)}','win_ev')">🔥EV</button>
+            <button type="button" class="mb-copy-btn" onclick="copyAiBetToMyBets('${esc(raceKey)}','free')">自由</button>
+          </div>
           <div class="bet-card-head">
             <div class="bet-tabs">
               <button class="bet-tab ${mode === 'hit' ? 'active-hit' : ''}" onclick="setBetCardTab('${esc(raceKey)}','hit')">🎯 的中</button>
@@ -2018,6 +2101,319 @@
       bodyEl.innerHTML = cardsHtml;
     }
 
+    const MYBETS_STORAGE_KEY = 'keiba_mybets_v1';
+    let myBetsStore = [];
+    let myBetsScope = 'day';
+    const BET_TYPE_LABELS = { wide: 'ワイド', trio: '3連複', win: '単勝', place: '複勝', umaren: '馬連', other: 'その他' };
+
+    function saveMyBetsLocal() {
+      try { localStorage.setItem(MYBETS_STORAGE_KEY, JSON.stringify(myBetsStore || [])); } catch (e) {}
+    }
+
+    function loadMyBetsLocal() {
+      try {
+        const raw = localStorage.getItem(MYBETS_STORAGE_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) myBetsStore = arr;
+        }
+      } catch (e) {}
+    }
+
+    async function loadMyBetsFromGas() {
+      try {
+        const res = await gasApi('get_my_bets');
+        if (res && res.ok && Array.isArray(res.bets)) {
+          const map = {};
+          myBetsStore.forEach((b) => { if (b && b.id) map[b.id] = b; });
+          res.bets.forEach((b) => { if (b && b.id) map[b.id] = b; });
+          myBetsStore = Object.values(map).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+          saveMyBetsLocal();
+          if (!document.getElementById('tab-mybets').classList.contains('hidden')) renderMyBetsTab();
+        }
+      } catch (e) {}
+    }
+
+    function normComboStr(raw, betType) {
+      const nums = (String(raw || '').match(/\d+/g) || []).map(Number).filter((n) => n >= 1 && n <= 18);
+      if (nums.length === 0) return String(raw || '').trim();
+      if (betType === 'win' || betType === 'place') return String(nums[0]);
+      if (betType === 'wide' || betType === 'umaren' || betType === 'trio') {
+        return [...new Set(nums)].sort((a, b) => a - b).join('-');
+      }
+      return nums.join('-');
+    }
+
+    function populateMyBetRaceSelect(selectedRk) {
+      const sel = document.getElementById('mbRaceSelect');
+      if (!sel) return;
+      const racesObj = (predStore && predStore.races) || {};
+      const keys = Object.keys(racesObj).sort((a, b) =>
+        (racesObj[b].date || '').localeCompare(racesObj[a].date || '') ||
+        (racesObj[a].place || '').localeCompare(racesObj[b].place || '') ||
+        (racesObj[a].raceNo - racesObj[b].raceNo)
+      );
+      sel.innerHTML = keys.map((rk) => {
+        const r = racesObj[rk];
+        return `<option value="${esc(rk)}">${esc(r.date.slice(5))} ${esc(r.shortKey)} ${esc(r.raceName || '')}</option>`;
+      }).join('');
+      if (selectedRk && racesObj[selectedRk]) {
+        sel.value = selectedRk;
+      } else if (selectedDate) {
+        const firstDay = keys.find((rk) => racesObj[rk].date === selectedDate);
+        if (firstDay) sel.value = firstDay;
+      }
+    }
+
+    function updateMyBetFormTotal() {
+      const rows = document.querySelectorAll('#mbTicketRows .mb-tk-row');
+      let pts = 0, sum = 0;
+      rows.forEach((row) => {
+        const c = row.querySelector('input[type="text"]').value.trim();
+        const st = Number(row.querySelector('input[type="number"]').value || 0);
+        if (c && st > 0) { pts++; sum += st; }
+      });
+      const el = document.getElementById('mbFormTotal');
+      if (el) el.textContent = `合計: ${pts}点 / ${sum.toLocaleString()}円`;
+    }
+
+    function addMyBetTicketRow(combo, stake) {
+      const wrap = document.getElementById('mbTicketRows');
+      if (!wrap) return;
+      const div = document.createElement('div');
+      div.className = 'mb-tk-row';
+      div.innerHTML = `
+        <input type="text" value="${esc(combo || '')}" placeholder="例: 7-16" oninput="updateMyBetFormTotal()">
+        <input type="number" inputmode="numeric" step="100" min="100" value="${Number(stake || 100)}" oninput="updateMyBetFormTotal()">
+        <button type="button" class="mb-del-x" onclick="this.parentElement.remove(); updateMyBetFormTotal();">✕</button>`;
+      wrap.appendChild(div);
+      updateMyBetFormTotal();
+    }
+
+    function setAllMyBetStakes(yen) {
+      document.querySelectorAll('#mbTicketRows .mb-tk-row input[type="number"]').forEach((inp) => { inp.value = yen; });
+      updateMyBetFormTotal();
+    }
+
+    function onMyBetTypeChange() {
+      const bt = document.getElementById('mbBetType').value;
+      const w = document.getElementById('mbManualPayWrap');
+      if (w) w.classList.toggle('hidden', bt !== 'other');
+    }
+
+    function resetMyBetForm() {
+      document.getElementById('mbEditId').value = '';
+      document.getElementById('mbEditorTitle').textContent = '📝 実馬券を記録・アレンジ編集';
+      document.getElementById('mbLabel').value = '';
+      document.getElementById('mbManualPayout').value = '';
+      document.getElementById('mbTicketRows').innerHTML = '';
+      addMyBetTicketRow('', 100);
+      onMyBetTypeChange();
+    }
+
+    function copyAiBetToMyBets(raceKey, kind) {
+      const aiRace = predStore && predStore.races && predStore.races[raceKey];
+      if (!aiRace) { showToast('レースデータが見つかりません'); return; }
+      const navItems = document.querySelectorAll('.bnav-item');
+      switchTab('mybets', navItems[2] || null);
+      populateMyBetRaceSelect(raceKey);
+      document.getElementById('mbEditId').value = '';
+      document.getElementById('mbEditorTitle').textContent = `📝 ${aiRace.shortKey} の買い目をアレンジ記録`;
+      document.getElementById('mbTicketRows').innerHTML = '';
+      document.getElementById('mbManualPayout').value = '';
+
+      const plan = computeRecommendedBets(aiRace);
+      let bt = 'wide', lbl = '', rows = [];
+      if (kind === 'w_hit' && plan) {
+        bt = 'wide'; lbl = '🎯的中ワイド';
+        rows = plan.hit.wide.tickets.map((t) => ({ combo: `${Math.min(t.pair[0], t.pair[1])}-${Math.max(t.pair[0], t.pair[1])}`, stake: t.ratio * 100 }));
+      } else if (kind === 't_hit' && plan) {
+        bt = 'trio'; lbl = '🎯的中3連複';
+        rows = plan.hit.trio.tickets.map((t) => ({ combo: [...t].sort((a, b) => a - b).join('-'), stake: 100 }));
+      } else if (kind === 'w_pay' && plan) {
+        bt = 'wide'; lbl = '💎配当ワイド';
+        rows = plan.pay.wide.tickets.map((t) => ({ combo: `${Math.min(t.pair[0], t.pair[1])}-${Math.max(t.pair[0], t.pair[1])}`, stake: 100 }));
+      } else if (kind === 't_pay' && plan) {
+        bt = 'trio'; lbl = '💎配当3連複';
+        rows = plan.pay.trio.tickets.map((t) => ({ combo: [...t].sort((a, b) => a - b).join('-'), stake: 100 }));
+      } else if (kind === 'win_ev') {
+        bt = 'win'; lbl = '🔥単勝EV';
+        rows = getWinEvPicksForStats(aiRace).map((u) => ({ combo: String(u), stake: 100 }));
+      } else {
+        bt = 'wide'; lbl = '自由アレンジ';
+        rows = [{ combo: '', stake: 100 }];
+      }
+      document.getElementById('mbBetType').value = bt;
+      document.getElementById('mbLabel').value = lbl;
+      onMyBetTypeChange();
+      if (rows.length === 0) rows = [{ combo: '', stake: 100 }];
+      rows.forEach((r) => addMyBetTicketRow(r.combo, r.stake));
+      showToast(`${aiRace.shortKey} ${lbl} をコピーしました（編集して保存できます）`);
+    }
+
+    function editMyBet(id) {
+      const b = myBetsStore.find((x) => x.id === id);
+      if (!b) return;
+      populateMyBetRaceSelect(b.raceKey);
+      document.getElementById('mbEditId').value = b.id;
+      document.getElementById('mbEditorTitle').textContent = `✏️ ${b.shortKey} を編集中`;
+      document.getElementById('mbBetType').value = b.betType || 'wide';
+      document.getElementById('mbLabel').value = b.label || '';
+      document.getElementById('mbManualPayout').value = (b.manualPayout !== null && b.manualPayout !== undefined) ? b.manualPayout : '';
+      document.getElementById('mbTicketRows').innerHTML = '';
+      (b.tickets || []).forEach((t) => addMyBetTicketRow(t.combo, t.stake));
+      onMyBetTypeChange();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function saveMyBetFromForm() {
+      const rk = document.getElementById('mbRaceSelect').value;
+      const aiRace = predStore && predStore.races && predStore.races[rk];
+      if (!rk || !aiRace) { showToast('対象レースを選択してください'); return; }
+      const betType = document.getElementById('mbBetType').value;
+      const label = document.getElementById('mbLabel').value.trim();
+      const mpRaw = document.getElementById('mbManualPayout').value.trim();
+      const manualPayout = mpRaw === '' ? null : Number(mpRaw);
+
+      const tickets = [];
+      document.querySelectorAll('#mbTicketRows .mb-tk-row').forEach((row) => {
+        const rawC = row.querySelector('input[type="text"]').value.trim();
+        const st = Number(row.querySelector('input[type="number"]').value || 0);
+        if (rawC && st > 0) {
+          tickets.push({ combo: normComboStr(rawC, betType), stake: st });
+        }
+      });
+      if (tickets.length === 0) { showToast('買い目を1点以上入力してください'); return; }
+
+      const editId = document.getElementById('mbEditId').value.trim();
+      const bet = {
+        id: editId || `mb_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+        raceKey: rk,
+        date: aiRace.date,
+        shortKey: aiRace.shortKey,
+        betType,
+        label: label || BET_TYPE_LABELS[betType] || betType,
+        tickets,
+        manualPayout,
+        updatedAt: new Date().toISOString(),
+      };
+
+      const idx = myBetsStore.findIndex((x) => x.id === bet.id);
+      if (idx >= 0) myBetsStore[idx] = bet;
+      else myBetsStore.unshift(bet);
+      saveMyBetsLocal();
+      resetMyBetForm();
+      renderMyBetsTab();
+      showToast(`${bet.shortKey} 実馬券を保存しました`);
+
+      try {
+        await gasApi('save_my_bet', { bet });
+      } catch (e) {
+        showToast('端末保存済（GAS同期エラー: 再デプロイ確認）');
+      }
+    }
+
+    async function deleteMyBetById(id) {
+      if (!confirm('この実馬券記録を削除しますか？')) return;
+      myBetsStore = myBetsStore.filter((x) => x.id !== id);
+      saveMyBetsLocal();
+      renderMyBetsTab();
+      showToast('削除しました');
+      try { await gasApi('delete_my_bet', { id }); } catch (e) {}
+    }
+
+    function evalMyBetRecord(b) {
+      const cost = (b.tickets || []).reduce((acc, t) => acc + Number(t.stake || 0), 0);
+      if (b.manualPayout !== null && b.manualPayout !== undefined && !isNaN(Number(b.manualPayout))) {
+        return { settled: true, cost, payout: Number(b.manualPayout), hitCombos: {} };
+      }
+      const res = raceResultStore && raceResultStore[b.raceKey];
+      if (!res || b.betType === 'other') {
+        return { settled: false, cost, payout: 0, hitCombos: {} };
+      }
+      const payMap = res[b.betType] || {};
+      let payout = 0;
+      const hitCombos = {};
+      (b.tickets || []).forEach((t) => {
+        const unitPay = Number(payMap[t.combo] || 0);
+        if (unitPay > 0) {
+          const p = Math.round(unitPay * (Number(t.stake || 0) / 100));
+          payout += p;
+          hitCombos[t.combo] = (hitCombos[t.combo] || 0) + p;
+        }
+      });
+      return { settled: true, cost, payout, hitCombos };
+    }
+
+    function setMyBetsScope(scope) {
+      myBetsScope = scope;
+      const bDay = document.getElementById('mbScopeDay');
+      const bAll = document.getElementById('mbScopeAll');
+      if (bDay) bDay.classList.toggle('active', scope === 'day');
+      if (bAll) bAll.classList.toggle('active', scope === 'all');
+      renderMyBetsTab();
+    }
+
+    function renderMyBetsTab() {
+      const kpiEl = document.getElementById('mbKpiArea');
+      const listEl = document.getElementById('mbListArea');
+      if (!kpiEl || !listEl) return;
+
+      const curDate = selectedDate || (document.getElementById('dateSelect') && document.getElementById('dateSelect').value) || '';
+      const filtered = myBetsStore.filter((b) => myBetsScope === 'all' || !curDate || b.date === curDate);
+
+      let totalCost = 0, settledCost = 0, totalPay = 0, hitCnt = 0, settledCnt = 0;
+      const cardsHtml = filtered.map((b) => {
+        const ev = evalMyBetRecord(b);
+        totalCost += ev.cost;
+        if (ev.settled) {
+          settledCnt++;
+          settledCost += ev.cost;
+          totalPay += ev.payout;
+          if (ev.payout > 0) hitCnt++;
+        }
+        const statusBadge = !ev.settled
+          ? `<span class="aist-mini">⏳結果待ち</span>`
+          : (ev.payout > 0
+              ? `<span class="res-hit">✅的中 ${ev.payout.toLocaleString()}円</span>`
+              : `<span class="res-miss">❌ハズレ</span>`);
+        const diff = ev.payout - ev.cost;
+        const diffHtml = !ev.settled
+          ? `投資 ${ev.cost.toLocaleString()}円`
+          : `投資 ${ev.cost.toLocaleString()}円 → <b class="${diff >= 0 ? 'aist-plus' : 'aist-minus'}">${diff >= 0 ? '+' : ''}${diff.toLocaleString()}円</b>`;
+        const chips = (b.tickets || []).map((t) => {
+          const hp = ev.hitCombos[t.combo] || 0;
+          return `<span class="mb-chip ${hp > 0 ? 'hit' : ''}">${esc(t.combo)} (${Number(t.stake).toLocaleString()}円${hp > 0 ? ' → ' + hp.toLocaleString() + '円' : ''})</span>`;
+        }).join('');
+
+        return `<div class="mb-item-card">
+          <div class="mb-item-head">
+            <div><b>${esc((b.date || '').slice(5))} ${esc(b.shortKey)}</b> <span class="aist-mini">${esc(BET_TYPE_LABELS[b.betType] || b.betType)}</span> <span class="helper">${esc(b.label || '')}</span></div>
+            <div>${statusBadge}</div>
+          </div>
+          <div class="mb-item-chips">${chips}</div>
+          <div class="mb-item-foot">
+            <div>${diffHtml}</div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="mb-stake-btn" onclick="editMyBet('${esc(b.id)}')">編集</button>
+              <button type="button" class="mb-del-x" style="padding:3px 7px;font-size:11px;" onclick="deleteMyBetById('${esc(b.id)}')">削除</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      const netDiff = totalPay - settledCost;
+      const roiStr = settledCost > 0 ? `${(totalPay / settledCost * 100).toFixed(1)}%` : '-';
+      kpiEl.innerHTML = `
+        <div class="aist-kpi-grid">
+          <div class="aist-kpi"><div class="k-lbl">投資 (${filtered.length}件)</div><div class="k-val">${totalCost.toLocaleString()}円</div></div>
+          <div class="aist-kpi"><div class="k-lbl">確定収支</div><div class="k-val ${netDiff >= 0 ? 'aist-plus' : 'aist-minus'}">${netDiff >= 0 ? '+' : ''}${netDiff.toLocaleString()}円</div></div>
+          <div class="aist-kpi"><div class="k-lbl">ROI (${hitCnt}/${settledCnt})</div><div class="k-val ${totalPay >= settledCost ? 'aist-plus' : 'aist-minus'}">${roiStr}</div></div>
+        </div>`;
+
+      listEl.innerHTML = cardsHtml || `<div class="helper">まだ実馬券の記録がありません。予想タブの買い目カード上部「📝実馬券へ」ボタンからワンタップでコピーできます。</div>`;
+    }
+
     function switchTab(name, el) {
       ['predict', 'aistats', 'mybets', 'record', 'result', 'stats'].forEach((n) => {
         const node = document.getElementById('tab-' + n);
@@ -2027,6 +2423,11 @@
       if (el) el.classList.add('active');
       window.scrollTo({ top: 0, behavior: 'instant' });
       if (name === 'aistats') renderAiStatsTab();
+      if (name === 'mybets') {
+        populateMyBetRaceSelect(document.getElementById('mbRaceSelect') && document.getElementById('mbRaceSelect').value);
+        if (document.querySelectorAll('#mbTicketRows .mb-tk-row').length === 0) addMyBetTicketRow('', 100);
+        renderMyBetsTab();
+      }
     }
 
     function switchView(v, el) {
@@ -4000,6 +4401,7 @@
     window.onload = () => {
       loadTbState();
       loadRaceResultsLocal();
+      loadMyBetsLocal();
       if (!getGasUrl() || !getApiToken()) {
         document.getElementById('syncStatus').textContent = '初回設定が必要です';
         openConfigModal();
