@@ -482,6 +482,36 @@
     .mb-chip { padding: 3px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; background: #f1f5f9; color: #334155; }
     .mb-chip.hit { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
     .mb-item-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding-top: 6px; border-top: 1px dashed #e2e8f0; }
+    .mbb-box { border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; margin: 10px 0; overflow: hidden; }
+    .mbb-box > summary { padding: 8px 10px; font-size: 12px; font-weight: 800; color: #1e293b; cursor: pointer; background: #eef2ff; }
+    .mbb-inner { padding: 8px; }
+    .mbb-modes { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+    .mbb-mode-btn { flex: 1; min-width: 68px; padding: 6px 4px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #334155; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .mbb-mode-btn.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+    .mbb-tbl { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; font-size: 11px; }
+    .mbb-tbl th { background: #f1f5f9; color: #475569; font-size: 10px; padding: 5px 4px; border-bottom: 1px solid #e2e8f0; text-align: center; }
+    .mbb-tbl th:first-child { text-align: left; padding-left: 6px; }
+    .mbb-tbl td { padding: 4px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; text-align: center; }
+    .mbb-tbl td:first-child { text-align: left; padding-left: 6px; }
+    .mbb-hinfo { display: flex; align-items: center; gap: 5px; }
+    .mbb-uma { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 4px; font-size: 11px; font-weight: 800; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.15); }
+    .mbb-w1 { background: #ffffff; color: #111827; }
+    .mbb-w2 { background: #1f2937; color: #ffffff; }
+    .mbb-w3 { background: #dc2626; color: #ffffff; }
+    .mbb-w4 { background: #2563eb; color: #ffffff; }
+    .mbb-w5 { background: #facc15; color: #111827; }
+    .mbb-w6 { background: #16a34a; color: #ffffff; }
+    .mbb-w7 { background: #f97316; color: #ffffff; }
+    .mbb-w8 { background: #ec4899; color: #ffffff; }
+    .mbb-hname { font-weight: 700; color: #0f172a; font-size: 11px; max-width: 108px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mbb-sub { font-size: 10px; color: #64748b; }
+    .mbb-ai-tag { display: inline-block; padding: 0 4px; border-radius: 3px; background: #fef3c7; color: #92400e; font-size: 9px; font-weight: 800; margin-left: 3px; }
+    .mbb-chk { width: 32px; height: 28px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: #64748b; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .mbb-chk.on-0 { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .mbb-chk.on-1 { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .mbb-chk.on-2 { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .mbb-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e2e8f0; }
+    .mbb-preview { font-size: 12px; font-weight: 800; color: #0f172a; }
   </style>
 </head>
 <body>
@@ -726,7 +756,7 @@
         <div class="row2">
           <div>
             <label>対象レース</label>
-            <select id="mbRaceSelect"></select>
+            <select id="mbRaceSelect" onchange="onMyBetRaceChange()"></select>
           </div>
           <div>
             <label>券種</label>
@@ -736,6 +766,8 @@
               <option value="win">単勝（自動採点）</option>
               <option value="place">複勝（自動採点）</option>
               <option value="umaren">馬連（自動採点）</option>
+              <option value="exacta">馬単（自動採点）</option>
+              <option value="trifecta">3連単（自動採点）</option>
               <option value="other">その他（手動払戻）</option>
             </select>
           </div>
@@ -743,7 +775,29 @@
         <label>メモ（任意）</label>
         <input id="mbLabel" type="text" placeholder="例: 🎯的中Wアレンジ（1点消し＋厚め）">
 
-        <label style="margin-top:10px;">買い目と金額（100円単位・組番はハイフン区切り）</label>
+        <details id="mbBuilderWrap" class="mbb-box" open>
+          <summary>🎯 マークシート買い目作成（フォーメ・ながし・BOX）</summary>
+          <div class="mbb-inner">
+            <div id="mbbModes" class="mbb-modes"></div>
+            <div style="max-height:320px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;">
+              <div id="mbbGrid"></div>
+            </div>
+            <div class="mbb-foot">
+              <div id="mbbPreview" class="mbb-preview">選択点数: 0点</div>
+              <div style="display:flex;gap:5px;align-items:center;">
+                <input id="mbbUnitStake" type="number" inputmode="numeric" step="100" min="100" value="100" style="width:74px;padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;text-align:right;" oninput="updateMyBetBuilderPreview()">
+                <span style="font-size:11px;color:#64748b;">円/点</span>
+                <button type="button" class="mb-stake-btn" onclick="clearMyBetBuilder()">解除</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;margin-top:6px;">
+              <button type="button" class="qbtn q-jiku" style="flex:1.4;padding:7px;" onclick="applyMyBetBuilder(false)">⬇ 買い目にセット（上書き）</button>
+              <button type="button" class="qbtn" style="flex:1;padding:7px;" onclick="applyMyBetBuilder(true)">＋ 買い目に追加</button>
+            </div>
+          </div>
+        </details>
+
+        <label style="margin-top:10px;">買い目と金額（100円単位・展開後に個別アレンジ可）</label>
         <div class="mb-stake-pills">
           <button type="button" class="mb-stake-btn" onclick="setAllMyBetStakes(100)">全100円</button>
           <button type="button" class="mb-stake-btn" onclick="setAllMyBetStakes(200)">全200円</button>
@@ -2104,7 +2158,7 @@
     const MYBETS_STORAGE_KEY = 'keiba_mybets_v1';
     let myBetsStore = [];
     let myBetsScope = 'day';
-    const BET_TYPE_LABELS = { wide: 'ワイド', trio: '3連複', win: '単勝', place: '複勝', umaren: '馬連', other: 'その他' };
+    const BET_TYPE_LABELS = { wide: 'ワイド', trio: '3連複', win: '単勝', place: '複勝', umaren: '馬連', exacta: '馬単', trifecta: '3連単', other: 'その他' };
 
     function saveMyBetsLocal() {
       try { localStorage.setItem(MYBETS_STORAGE_KEY, JSON.stringify(myBetsStore || [])); } catch (e) {}
@@ -2195,10 +2249,318 @@
       updateMyBetFormTotal();
     }
 
+    let mbbMode = 'form';
+    let mbbCols = [new Set(), new Set(), new Set()];
+
+    function getMbbModeDefs(bt) {
+      if (bt === 'win' || bt === 'place') {
+        return [{ id: 'single', lbl: '通常選択', cols: ['選択'] }];
+      }
+      if (bt === 'wide' || bt === 'umaren') {
+        return [
+          { id: 'form', lbl: 'フォーメ', cols: ['1列目', '2列目'] },
+          { id: 'nagashi1', lbl: '軸1頭ながし', cols: ['軸', '相手'] },
+          { id: 'box', lbl: 'ボックス', cols: ['BOX'] },
+        ];
+      }
+      if (bt === 'exacta') {
+        return [
+          { id: 'form', lbl: 'フォーメ', cols: ['1着', '2着'] },
+          { id: 'nagashi1', lbl: '1着ながし', cols: ['1着軸', '相手'] },
+          { id: 'multi1', lbl: '1頭軸マルチ', cols: ['軸', '相手'] },
+          { id: 'box', lbl: 'ボックス', cols: ['BOX'] },
+        ];
+      }
+      if (bt === 'trio') {
+        return [
+          { id: 'form', lbl: 'フォーメ', cols: ['1列目', '2列目', '3列目'] },
+          { id: 'nagashi1', lbl: '軸1頭ながし', cols: ['軸', '相手'] },
+          { id: 'nagashi2', lbl: '軸2頭ながし', cols: ['軸(2頭)', '相手'] },
+          { id: 'box', lbl: 'ボックス', cols: ['BOX'] },
+        ];
+      }
+      if (bt === 'trifecta') {
+        return [
+          { id: 'form', lbl: 'フォーメ', cols: ['1着', '2着', '3着'] },
+          { id: 'nagashi1', lbl: '1着ながし', cols: ['1着軸', '相手'] },
+          { id: 'multi1', lbl: '1頭軸マルチ', cols: ['軸(1頭)', '相手'] },
+          { id: 'multi2', lbl: '2頭軸マルチ', cols: ['軸(2頭)', '相手'] },
+          { id: 'box', lbl: 'ボックス', cols: ['BOX'] },
+        ];
+      }
+      return [];
+    }
+
+    function clearMyBetBuilder() {
+      mbbCols = [new Set(), new Set(), new Set()];
+      renderMyBetBuilder();
+    }
+
+    function setMyBetBuilderMode(modeId) {
+      mbbMode = modeId;
+      mbbCols = [new Set(), new Set(), new Set()];
+      renderMyBetBuilder();
+    }
+
+    function onMyBetRaceChange() {
+      mbbCols = [new Set(), new Set(), new Set()];
+      renderMyBetBuilder();
+    }
+
+    function toggleMbbCell(colIdx, uma) {
+      const set = mbbCols[colIdx];
+      if (set.has(uma)) {
+        set.delete(uma);
+      } else {
+        if ((mbbMode === 'nagashi1' || mbbMode === 'multi1') && colIdx === 0) {
+          set.clear();
+          mbbCols[1].delete(uma);
+        } else if ((mbbMode === 'nagashi2' || mbbMode === 'multi2') && colIdx === 0) {
+          if (set.size >= 2) {
+            const first = set.values().next().value;
+            set.delete(first);
+          }
+          mbbCols[1].delete(uma);
+        } else if ((mbbMode === 'nagashi1' || mbbMode === 'nagashi2' || mbbMode === 'multi1' || mbbMode === 'multi2') && colIdx === 1) {
+          mbbCols[0].delete(uma);
+        }
+        set.add(uma);
+      }
+      renderMyBetBuilder();
+    }
+
+    function computeMbbCombos() {
+      const bt = (document.getElementById('mbBetType') && document.getElementById('mbBetType').value) || 'wide';
+      const c0 = [...mbbCols[0]].sort((a, b) => a - b);
+      const c1 = [...mbbCols[1]].sort((a, b) => a - b);
+      const c2 = [...mbbCols[2]].sort((a, b) => a - b);
+      const seen = new Set();
+      const out = [];
+      const add = (arr) => {
+        const k = [...arr].sort((a, b) => a - b).join('-');
+        if (!seen.has(k)) { seen.add(k); out.push(k); }
+      };
+      const addOrd = (arr) => {
+        const k = arr.join('-');
+        if (!seen.has(k)) { seen.add(k); out.push(k); }
+      };
+      const addPerm3 = (a, b, c) => {
+        [[a,b,c],[a,c,b],[b,a,c],[b,c,a],[c,a,b],[c,b,a]].forEach(addOrd);
+      };
+
+      if (bt === 'win' || bt === 'place') {
+        c0.forEach((u) => out.push(String(u)));
+        return out;
+      }
+      if (bt === 'wide' || bt === 'umaren') {
+        if (mbbMode === 'box') {
+          for (let i = 0; i < c0.length; i++) {
+            for (let j = i + 1; j < c0.length; j++) add([c0[i], c0[j]]);
+          }
+        } else {
+          c0.forEach((a) => c1.forEach((b) => { if (a !== b) add([a, b]); }));
+        }
+        return out;
+      }
+      if (bt === 'exacta') {
+        if (mbbMode === 'box') {
+          c0.forEach((a) => c0.forEach((b) => { if (a !== b) addOrd([a, b]); }));
+        } else if (mbbMode === 'nagashi1') {
+          if (c0.length === 1) c1.filter((u) => u !== c0[0]).forEach((b) => addOrd([c0[0], b]));
+        } else if (mbbMode === 'multi1') {
+          if (c0.length === 1) c1.filter((u) => u !== c0[0]).forEach((b) => { addOrd([c0[0], b]); addOrd([b, c0[0]]); });
+        } else {
+          c0.forEach((a) => c1.forEach((b) => { if (a !== b) addOrd([a, b]); }));
+        }
+        return out;
+      }
+      if (bt === 'trio') {
+        if (mbbMode === 'box') {
+          for (let i = 0; i < c0.length; i++) {
+            for (let j = i + 1; j < c0.length; j++) {
+              for (let k = j + 1; k < c0.length; k++) add([c0[i], c0[j], c0[k]]);
+            }
+          }
+        } else if (mbbMode === 'nagashi1') {
+          if (c0.length === 1) {
+            const ax = c0[0];
+            const opp = c1.filter((u) => u !== ax);
+            for (let i = 0; i < opp.length; i++) {
+              for (let j = i + 1; j < opp.length; j++) add([ax, opp[i], opp[j]]);
+            }
+          }
+        } else if (mbbMode === 'nagashi2') {
+          if (c0.length === 2) {
+            const [a1, a2] = c0;
+            c1.filter((u) => u !== a1 && u !== a2).forEach((b) => add([a1, a2, b]));
+          }
+        } else {
+          c0.forEach((a) => c1.forEach((b) => {
+            if (b === a) return;
+            c2.forEach((c) => {
+              if (c !== a && c !== b) add([a, b, c]);
+            });
+          }));
+        }
+        return out;
+      }
+      if (bt === 'trifecta') {
+        if (mbbMode === 'box') {
+          c0.forEach((a) => c0.forEach((b) => {
+            if (b === a) return;
+            c0.forEach((c) => { if (c !== a && c !== b) addOrd([a, b, c]); });
+          }));
+        } else if (mbbMode === 'nagashi1') {
+          if (c0.length === 1) {
+            const ax = c0[0];
+            const opp = c1.filter((u) => u !== ax);
+            opp.forEach((b) => opp.forEach((c) => { if (b !== c) addOrd([ax, b, c]); }));
+          }
+        } else if (mbbMode === 'multi1') {
+          if (c0.length === 1) {
+            const ax = c0[0];
+            const opp = c1.filter((u) => u !== ax);
+            for (let i = 0; i < opp.length; i++) {
+              for (let j = i + 1; j < opp.length; j++) addPerm3(ax, opp[i], opp[j]);
+            }
+          }
+        } else if (mbbMode === 'multi2') {
+          if (c0.length === 2) {
+            const [a1, a2] = c0;
+            c1.filter((u) => u !== a1 && u !== a2).forEach((b) => addPerm3(a1, a2, b));
+          }
+        } else {
+          c0.forEach((a) => c1.forEach((b) => {
+            if (b === a) return;
+            c2.forEach((c) => { if (c !== a && c !== b) addOrd([a, b, c]); });
+          }));
+        }
+        return out;
+      }
+      return out;
+    }
+
+    function updateMyBetBuilderPreview() {
+      const el = document.getElementById('mbbPreview');
+      if (!el) return;
+      const combos = computeMbbCombos();
+      const unit = Math.max(100, Number((document.getElementById('mbbUnitStake') && document.getElementById('mbbUnitStake').value) || 100));
+      el.textContent = `展開点数: ${combos.length}点（${(combos.length * unit).toLocaleString()}円）`;
+    }
+
+    function renderMyBetBuilder() {
+      const wrap = document.getElementById('mbBuilderWrap');
+      const modesEl = document.getElementById('mbbModes');
+      const gridEl = document.getElementById('mbbGrid');
+      if (!wrap || !modesEl || !gridEl) return;
+
+      const bt = (document.getElementById('mbBetType') && document.getElementById('mbBetType').value) || 'wide';
+      const defs = getMbbModeDefs(bt);
+      if (defs.length === 0) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+
+      if (!defs.some((d) => d.id === mbbMode)) {
+        mbbMode = defs[0].id;
+        mbbCols = [new Set(), new Set(), new Set()];
+      }
+      const curDef = defs.find((d) => d.id === mbbMode) || defs[0];
+
+      modesEl.innerHTML = defs.map((d) =>
+        `<button type="button" class="mbb-mode-btn ${d.id === mbbMode ? 'active' : ''}" onclick="setMyBetBuilderMode('${d.id}')">${d.lbl}</button>`
+      ).join('');
+
+      const rk = document.getElementById('mbRaceSelect') && document.getElementById('mbRaceSelect').value;
+      const aiRace = predStore && predStore.races && predStore.races[rk];
+      if (!aiRace || !aiRace.horses || aiRace.horses.length === 0) {
+        gridEl.innerHTML = `<div class="helper" style="padding:10px;">対象レースの出走馬データがありません</div>`;
+        updateMyBetBuilderPreview();
+        return;
+      }
+
+      const useHyb = aiRace.horses.some((h) => Number(h.probHybTop3 || 0) > 0);
+      const topRankMap = {};
+      [...aiRace.horses]
+        .sort((a, b) => (useHyb ? Number(b.probHybTop3 || 0) : Number(b.probTop3 || 0)) - (useHyb ? Number(a.probHybTop3 || 0) : Number(a.probTop3 || 0)))
+        .slice(0, 3)
+        .forEach((h, i) => { topRankMap[Number(h.umaban)] = i + 1; });
+
+      const sortedHorses = [...aiRace.horses].sort((a, b) => Number(a.umaban) - Number(b.umaban));
+      const thCols = curDef.cols.map((c) => `<th>${c}</th>`).join('');
+      const bodyRows = sortedHorses.map((h) => {
+        const u = Number(h.umaban);
+        const w = Math.min(8, Math.max(1, Number(h.waku || 1)));
+        const odStr = h.odds ? `${Number(h.odds).toFixed(1)}倍` : '-';
+        const aiTag = topRankMap[u] ? `<span class="mbb-ai-tag">AI${topRankMap[u]}</span>` : '';
+        const btns = curDef.cols.map((c, idx) => {
+          const on = mbbCols[idx].has(u);
+          const lbl = on ? '✓' : (idx + 1);
+          return `<td><button type="button" class="mbb-chk ${on ? 'on-' + idx : ''}" onclick="toggleMbbCell(${idx}, ${u})">${lbl}</button></td>`;
+        }).join('');
+        return `<tr>
+          <td>
+            <div class="mbb-hinfo">
+              <span class="mbb-uma mbb-w${w}">${u}</span>
+              <div>
+                <div class="mbb-hname">${esc(h.name || '')}${aiTag}</div>
+                <div class="mbb-sub">${odStr}${h.pop ? ` (${h.pop}人気)` : ''}</div>
+              </div>
+            </div>
+          </td>
+          ${btns}
+        </tr>`;
+      }).join('');
+
+      gridEl.innerHTML = `<table class="mbb-tbl"><thead><tr><th>馬番・馬名</th>${thCols}</tr></thead><tbody>${bodyRows}</tbody></table>`;
+      updateMyBetBuilderPreview();
+    }
+
+    function applyMyBetBuilder(appendMode) {
+      const combos = computeMbbCombos();
+      if (combos.length === 0) {
+        showToast('組み合わせが0点です（軸・相手または各列を選択してください）');
+        return;
+      }
+      if (combos.length > 120 && !confirm(`買い目が ${combos.length}点 になります。展開しますか？`)) {
+        return;
+      }
+      const unit = Math.max(100, Number((document.getElementById('mbbUnitStake') && document.getElementById('mbbUnitStake').value) || 100));
+      const wrap = document.getElementById('mbTicketRows');
+      if (!appendMode) {
+        wrap.innerHTML = '';
+      }
+      const existing = new Set();
+      if (appendMode) {
+        wrap.querySelectorAll('.mb-tk-row input[type="text"]').forEach((inp) => {
+          const v = inp.value.trim();
+          if (v) existing.add(v);
+        });
+      }
+      let added = 0;
+      combos.forEach((c) => {
+        if (!appendMode || !existing.has(c)) {
+          addMyBetTicketRow(c, unit);
+          added++;
+        }
+      });
+      const lblEl = document.getElementById('mbLabel');
+      if (lblEl && !lblEl.value.trim()) {
+        const bt = document.getElementById('mbBetType').value;
+        const defs = getMbbModeDefs(bt);
+        const curDef = defs.find((d) => d.id === mbbMode);
+        lblEl.value = `${BET_TYPE_LABELS[bt] || bt} ${curDef ? curDef.lbl : ''}`.trim();
+      }
+      showToast(`${added}点を買い目欄に${appendMode ? '追加' : 'セット'}しました`);
+    }
+
     function onMyBetTypeChange() {
       const bt = document.getElementById('mbBetType').value;
       const w = document.getElementById('mbManualPayWrap');
       if (w) w.classList.toggle('hidden', bt !== 'other');
+      mbbCols = [new Set(), new Set(), new Set()];
+      renderMyBetBuilder();
     }
 
     function resetMyBetForm() {
@@ -2328,7 +2690,7 @@
         return { settled: true, cost, payout: Number(b.manualPayout), hitCombos: {} };
       }
       const res = raceResultStore && raceResultStore[b.raceKey];
-      if (!res || b.betType === 'other') {
+      if (!res || b.betType === 'other' || !(b.betType in res)) {
         return { settled: false, cost, payout: 0, hitCombos: {} };
       }
       const payMap = res[b.betType] || {};
@@ -2426,6 +2788,7 @@
       if (name === 'mybets') {
         populateMyBetRaceSelect(document.getElementById('mbRaceSelect') && document.getElementById('mbRaceSelect').value);
         if (document.querySelectorAll('#mbTicketRows .mb-tk-row').length === 0) addMyBetTicketRow('', 100);
+        renderMyBetBuilder();
         renderMyBetsTab();
       }
     }
