@@ -441,6 +441,31 @@
     .jra-baba-box.is-danger .jra-baba-meta { border-top-color: #fca5a5; }
     .jb-danger { display: inline-block; background: #dc2626; color: #ffffff; padding: 1px 6px; border-radius: 4px; font-weight: 800; font-size: 10px; margin-right: 4px; vertical-align: middle; }
     .jb-btn { flex-shrink: 0; border: 1px solid #86efac; background: #fff; color: #166534; border-radius: 5px; padding: 2px 6px; font-size: 10px; font-weight: 700; cursor: pointer; }
+    .aist-scope-bar { display: flex; gap: 6px; margin-bottom: 10px; }
+    .aist-scope-btn { flex: 1; padding: 8px 6px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .aist-scope-btn.active { background: #1e293b; color: #fff; border-color: #1e293b; }
+    .aist-kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .aist-kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 6px; text-align: center; }
+    .aist-kpi .k-lbl { font-size: 10px; color: #64748b; font-weight: 700; }
+    .aist-kpi .k-val { font-size: 15px; font-weight: 800; color: #0f172a; margin-top: 2px; }
+    .aist-tbl { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 6px; }
+    .aist-tbl th, .aist-tbl td { padding: 6px 4px; border-bottom: 1px solid #e2e8f0; text-align: right; white-space: nowrap; }
+    .aist-tbl th:first-child, .aist-tbl td:first-child { text-align: left; font-weight: 700; }
+    .aist-tbl th { color: #64748b; font-size: 10px; background: #f8fafc; }
+    .aist-plus { color: #15803d; font-weight: 800; }
+    .aist-minus { color: #b91c1c; font-weight: 700; }
+    .aist-rank-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .aist-rank-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; background: #e2e8f0; color: #1e293b; }
+    .aist-rank-pill.r-ALL { background: #0f172a; color: #fff; }
+    .aist-rank-pill.r-SA { background: #dc2626; color: #fff; }
+    .aist-rank-pill.r-S { background: #b91c1c; color: #fff; }
+    .aist-rank-pill.r-A { background: #ea580c; color: #fff; }
+    .aist-rank-pill.r-B { background: #2563eb; color: #fff; }
+    .aist-rank-pill.r-KEN { background: #64748b; color: #fff; }
+    .aist-race-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid #f1f5f9; font-size: 11px; }
+    .aist-race-badges { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+    .aist-mini { padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: 700; background: #f1f5f9; color: #475569; }
+    .aist-mini.hit { background: #dcfce7; color: #166534; }
   </style>
 </head>
 <body>
@@ -645,24 +670,47 @@
         </div>
       </div>
     </div>
+    <!-- ========== 2. AI収支タブ（グロス・信頼度別・的中/配当別） ========== -->
+    <div id="tab-aistats" class="hidden">
+      <div class="card">
+        <h2>
+          <span>📊 AI買い目 収支サマリー</span>
+          <button class="qbtn q-res" onclick="fetchAllResultsForSelectedDate()">🏁 結果一括</button>
+        </h2>
+        <div class="aist-scope-bar">
+          <button id="aistScopeDay" class="aist-scope-btn active" onclick="setAiStatsScope('day')">選択日のみ</button>
+          <button id="aistScopeAll" class="aist-scope-btn" onclick="setAiStatsScope('all')">全保持日グロス</button>
+        </div>
+        <div id="aiStatsMeta" class="helper" style="margin-bottom:8px;">集計中...</div>
+        <div id="aiStatsKpi"></div>
+      </div>
+      <div id="aiStatsBody"></div>
+    </div>
+
+    <!-- ========== 3. 実馬券タブ（Step 3で本実装） ========== -->
+    <div id="tab-mybets" class="hidden">
+      <div class="card">
+        <h2><span>🎫 実馬券ログ（アレンジ買い目・実収支）</span></h2>
+        <div class="helper">
+          次のステップ（Step 3）で、予想カードからのワンタップコピー・アレンジ編集（ワイド/3連複/単勝）・自動採点・スプレッドシート保存を追加します。
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- アプリ風ボトムバー -->
+  <!-- アプリ風ボトムバー（3タブ構成） -->
   <nav class="bottom-nav">
     <div class="bnav-item active" onclick="switchTab('predict', this)">
-      <span class="bnav-ico">🏇</span><span>3予想</span>
+      <span class="bnav-ico">🏇</span><span>予想</span>
     </div>
-    <div class="bnav-item" onclick="switchTab('record', this)">
-      <span class="bnav-ico">📝</span><span>記録</span>
+    <div class="bnav-item" onclick="switchTab('aistats', this)">
+      <span class="bnav-ico">📊</span><span>AI収支</span>
     </div>
-    <div class="bnav-item" onclick="switchTab('result', this)">
-      <span class="bnav-ico">🏁</span><span>結果</span>
-      <span id="pendingBadge" class="badge hidden">0</span>
-    </div>
-    <div class="bnav-item" onclick="switchTab('stats', this)">
-      <span class="bnav-ico">📊</span><span>分析</span>
+    <div class="bnav-item" onclick="switchTab('mybets', this)">
+      <span class="bnav-ico">🎫</span><span>実馬券</span>
     </div>
   </nav>
+  <span id="pendingBadge" class="badge hidden">0</span>
 
   <!-- GAS接続設定モーダル（端末内localStorageにのみ保存） -->
   <div id="configModal" class="modal-bg hidden" onclick="if(event.target===this) closeConfigModal()">
@@ -1006,6 +1054,7 @@
             await gasApi('save_race_results_bulk', { results: newlyFetched });
           } catch (e) {}
           renderRaceViews();
+          if (!document.getElementById('tab-aistats').classList.contains('hidden')) renderAiStatsTab();
           showToast(`確定結果 ${okCnt}/${pendingKeys.length}R を取得＆保存しました`);
         } else {
           showToast('新しく確定した結果はありませんでした');
@@ -1743,14 +1792,222 @@
       return String(detail).split('・').map((part) => `<span class="ck-time">${esc(part)}</span>`).join('・');
     }
 
+    let aiStatsScope = 'day';
+
+    function setAiStatsScope(scope) {
+      aiStatsScope = scope;
+      const bDay = document.getElementById('aistScopeDay');
+      const bAll = document.getElementById('aistScopeAll');
+      if (bDay) bDay.classList.toggle('active', scope === 'day');
+      if (bAll) bAll.classList.toggle('active', scope === 'all');
+      renderAiStatsTab();
+    }
+
+    function getWinEvPicksForStats(aiRace) {
+      const horses = (aiRace && aiRace.horses) || [];
+      const useHybW = horses.some((h) => Number(h.probHybWin || 0) > 0);
+      return horses.filter((h) => {
+        const od = Number(h.odds || 0);
+        const effWin = useHybW ? Number(h.probHybWin || 0) : Number(h.probWin || 0);
+        if (od <= 0 || effWin < 5.0) return false;
+        return ((effWin / 100.0) * od) >= 0.85;
+      }).map((h) => Number(h.umaban));
+    }
+
+    function renderAiStatsTab() {
+      const metaEl = document.getElementById('aiStatsMeta');
+      const kpiEl = document.getElementById('aiStatsKpi');
+      const bodyEl = document.getElementById('aiStatsBody');
+      if (!metaEl || !kpiEl || !bodyEl) return;
+
+      const racesObj = (predStore && predStore.races) || {};
+      const curDate = selectedDate || (document.getElementById('dateSelect') && document.getElementById('dateSelect').value) || '';
+      const targetEntries = Object.keys(racesObj)
+        .filter((rk) => aiStatsScope === 'all' || !curDate || racesObj[rk].date === curDate)
+        .map((rk) => ({ rk, race: racesObj[rk] }))
+        .sort((a, b) => (b.race.date || '').localeCompare(a.race.date || '') || (a.race.place || '').localeCompare(b.race.place || '') || (a.race.raceNo - b.race.raceNo));
+
+      const scopes = ['ALL', 'S+A', 'S', 'A', 'B', 'KEN'];
+      const kinds = [
+        { k: 'w_hit', lbl: '🎯的中 ワイド(5点)' },
+        { k: 't_hit', lbl: '🎯的中 3連複(7点)' },
+        { k: 'w_pay', lbl: '💎配当 ワイド(4点)' },
+        { k: 't_pay', lbl: '💎配当 3連複' },
+        { k: 'win_ev', lbl: '🔥単勝EV(5%+)' },
+      ];
+      const stats = {};
+      scopes.forEach((sc) => {
+        stats[sc] = {};
+        kinds.forEach((kd) => { stats[sc][kd.k] = { n: 0, hit: 0, cost: 0, ret: 0 }; });
+      });
+
+      let settledCnt = 0;
+      const details = [];
+      targetEntries.forEach(({ rk, race }) => {
+        const res = raceResultStore && raceResultStore[rk];
+        if (!res) return;
+        const plan = computeRecommendedBets(race);
+        if (!plan) return;
+        settledCnt++;
+
+        const conf = (race.aiConfRank || 'KEN').trim() || 'KEN';
+        const hitScopes = ['ALL', conf];
+        if (conf === 'S' || conf === 'A') hitScopes.push('S+A');
+
+        const evalWide = (tix) => {
+          const cost = tix.length * 100;
+          const ret = tix.reduce((acc, tk) => {
+            const key = `${Math.min(tk.pair[0], tk.pair[1])}-${Math.max(tk.pair[0], tk.pair[1])}`;
+            return acc + Number((res.wide && res.wide[key]) || 0);
+          }, 0);
+          return { cost, ret };
+        };
+        const evalTrio = (tix) => {
+          const cost = tix.length * 100;
+          const ret = tix.reduce((acc, t) => {
+            const key = [...t].sort((a, b) => a - b).join('-');
+            return acc + Number((res.trio && res.trio[key]) || 0);
+          }, 0);
+          return { cost, ret };
+        };
+        const evUmas = getWinEvPicksForStats(race);
+        const evalEv = () => {
+          const cost = evUmas.length * 100;
+          const ret = evUmas.reduce((acc, u) => acc + Number((res.win && (res.win[u] || res.win[String(u)])) || 0), 0);
+          return { cost, ret };
+        };
+
+        const rowRes = {
+          w_hit: evalWide(plan.hit.wide.tickets),
+          t_hit: evalTrio(plan.hit.trio.tickets),
+          w_pay: evalWide(plan.pay.wide.tickets),
+          t_pay: evalTrio(plan.pay.trio.tickets),
+          win_ev: evalEv(),
+        };
+
+        kinds.forEach((kd) => {
+          const rr = rowRes[kd.k];
+          if (rr.cost > 0) {
+            hitScopes.forEach((sc) => {
+              if (!stats[sc]) return;
+              const s = stats[sc][kd.k];
+              s.n += 1;
+              if (rr.ret > 0) s.hit += 1;
+              s.cost += rr.cost;
+              s.ret += rr.ret;
+            });
+          }
+        });
+
+        details.push({ race, conf, rowRes });
+      });
+
+      const scopeTitle = aiStatsScope === 'all' ? '全保持日（直近最大4開催日）' : (curDate || '選択日');
+      metaEl.textContent = `対象: ${scopeTitle} ｜ 確定集計 ${settledCnt} / ${targetEntries.length}R（1点100円換算）`;
+
+      if (settledCnt === 0) {
+        kpiEl.innerHTML = '';
+        bodyEl.innerHTML = `<div class="card"><div class="helper">まだ確定結果が取り込まれていません。右上の「🏁 結果一括」またはPCの k-res を実行してください。</div></div>`;
+        return;
+      }
+
+      const fmtRoi = (s) => s.cost > 0 ? `${(s.ret / s.cost * 100).toFixed(1)}%` : '-';
+      const fmtDiff = (s) => {
+        if (s.cost <= 0) return '-';
+        const d = s.ret - s.cost;
+        const cls = d >= 0 ? 'aist-plus' : 'aist-minus';
+        return `<span class="${cls}">${d >= 0 ? '+' : ''}${d.toLocaleString()}円</span>`;
+      };
+
+      const allWH = stats.ALL.w_hit;
+      const allTH = stats.ALL.t_hit;
+      const saWH = stats['S+A'].w_hit;
+      kpiEl.innerHTML = `
+        <div class="aist-kpi-grid">
+          <div class="aist-kpi"><div class="k-lbl">グロス 🎯W ROI</div><div class="k-val ${allWH.ret >= allWH.cost ? 'aist-plus' : 'aist-minus'}">${fmtRoi(allWH)}</div></div>
+          <div class="aist-kpi"><div class="k-lbl">グロス 🎯3複 ROI</div><div class="k-val ${allTH.ret >= allTH.cost ? 'aist-plus' : 'aist-minus'}">${fmtRoi(allTH)}</div></div>
+          <div class="aist-kpi"><div class="k-lbl">S+A 🎯W ROI</div><div class="k-val ${saWH.ret >= saWH.cost ? 'aist-plus' : 'aist-minus'}">${fmtRoi(saWH)}</div></div>
+        </div>`;
+
+      const scopeMeta = {
+        ALL: { title: 'グロス（全レース合算）', cls: 'r-ALL' },
+        'S+A': { title: '信頼度 S+A（勝負ゾーン）', cls: 'r-SA' },
+        S: { title: '信頼度 S', cls: 'r-S' },
+        A: { title: '信頼度 A', cls: 'r-A' },
+        B: { title: '信頼度 B', cls: 'r-B' },
+        KEN: { title: '信頼度 KEN（見送り帯）', cls: 'r-KEN' },
+      };
+
+      let cardsHtml = '';
+      scopes.forEach((sc) => {
+        const baseN = stats[sc].w_hit.n;
+        if (baseN === 0) return;
+        const sm = scopeMeta[sc];
+        const rowsHtml = kinds.map((kd) => {
+          const s = stats[sc][kd.k];
+          if (s.cost === 0) return '';
+          const hitPct = (s.hit / s.n * 100).toFixed(0);
+          const roiCls = s.ret >= s.cost ? 'aist-plus' : 'aist-minus';
+          return `<tr>
+            <td>${kd.lbl}</td>
+            <td>${s.hit}/${s.n} (${hitPct}%)</td>
+            <td>${s.cost.toLocaleString()}</td>
+            <td>${s.ret.toLocaleString()}</td>
+            <td>${fmtDiff(s)}</td>
+            <td class="${roiCls}">${fmtRoi(s)}</td>
+          </tr>`;
+        }).join('');
+
+        cardsHtml += `
+          <div class="card">
+            <div class="aist-rank-head">
+              <span class="aist-rank-pill ${sm.cls}">${sm.title}</span>
+              <span class="helper">${baseN}R集計</span>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="aist-tbl">
+                <thead><tr><th>券種</th><th>的中</th><th>投資</th><th>払戻</th><th>収支</th><th>ROI</th></tr></thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>`;
+      });
+
+      const detRows = details.map(({ race, conf, rowRes }) => {
+        const mk = (tag, r) => {
+          if (r.cost === 0) return '';
+          return r.ret > 0
+            ? `<span class="aist-mini hit">${tag}✅${r.ret.toLocaleString()}</span>`
+            : `<span class="aist-mini">${tag}×</span>`;
+        };
+        return `<div class="aist-race-row">
+          <div><b>${esc(race.date.slice(5))} ${esc(race.shortKey)}</b> <span class="aist-mini">${esc(conf)}</span></div>
+          <div class="aist-race-badges">
+            ${mk('🎯W', rowRes.w_hit)}${mk('🎯3', rowRes.t_hit)}${mk('💎W', rowRes.w_pay)}${mk('💎3', rowRes.t_pay)}${mk('🔥EV', rowRes.win_ev)}
+          </div>
+        </div>`;
+      }).join('');
+
+      cardsHtml += `
+        <div class="card">
+          <details>
+            <summary style="font-size:13px;font-weight:800;cursor:pointer;">📋 確定レース別 明細を見る（${details.length}R）</summary>
+            <div style="margin-top:8px;">${detRows}</div>
+          </details>
+        </div>`;
+
+      bodyEl.innerHTML = cardsHtml;
+    }
+
     function switchTab(name, el) {
-      ['predict', 'record', 'result', 'stats'].forEach((n) => {
-        document.getElementById('tab-' + n).classList.toggle('hidden', n !== name);
+      ['predict', 'aistats', 'mybets', 'record', 'result', 'stats'].forEach((n) => {
+        const node = document.getElementById('tab-' + n);
+        if (node) node.classList.toggle('hidden', n !== name);
       });
       document.querySelectorAll('.bnav-item').forEach((t) => t.classList.remove('active'));
       if (el) el.classList.add('active');
       window.scrollTo({ top: 0, behavior: 'instant' });
-      if (name === 'result' || name === 'stats') loadDashboard();
+      if (name === 'aistats') renderAiStatsTab();
     }
 
     function switchView(v, el) {
