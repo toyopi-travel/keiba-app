@@ -1016,9 +1016,28 @@
         showToast('対象日のレースデータがありません');
         return;
       }
-      const pendingKeys = targetKeys.filter((rk) => !raceResultStore[rk]);
+      const nowMs = Date.now();
+      const WAIT_MIN = 5; // 発走から5分経過したレースのみ確定取得対象にする
+      let skippedFuture = 0;
+      const pendingKeys = targetKeys.filter((rk) => {
+        if (raceResultStore[rk]) return false;
+        const r = racesObj[rk];
+        const m = String((r && r.postTime) || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+        if (m && r && /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || ''))) {
+          const postMs = Date.parse(`${r.date}T${m[1].padStart(2, '0')}:${m[2]}:00+09:00`);
+          if (!isNaN(postMs) && nowMs < postMs + WAIT_MIN * 60 * 1000) {
+            skippedFuture++;
+            return false;
+          }
+        }
+        return true;
+      });
       if (pendingKeys.length === 0) {
-        showToast(`${targetDate} は全${targetKeys.length}R取得済みです`);
+        if (skippedFuture > 0) {
+          showToast(`発走済みはすべて取得済（未発走 ${skippedFuture}R スキップ）`);
+        } else {
+          showToast(`${targetDate} は全${targetKeys.length}R取得済みです`);
+        }
         return;
       }
       bulkFetchingResults = true;
