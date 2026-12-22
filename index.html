@@ -461,7 +461,10 @@
       <div class="card">
         <h2>
           <span>レース選択 ＆ 表示モード</span>
-          <button class="qbtn q-jiku" onclick="loadPredictions(true)">🔄 再読込</button>
+          <span style="display:flex;gap:6px;align-items:center;">
+            <button id="btnBulkRes" class="qbtn q-res" onclick="fetchAllResultsForSelectedDate()">🏁 結果一括</button>
+            <button class="qbtn q-jiku" onclick="loadPredictions(true)">🔄 再読込</button>
+          </span>
         </h2>
 
         <div class="pill-group" id="scopeGroup" style="margin-bottom:8px;">
@@ -925,7 +928,96 @@
         </details>
       `;
     }
+    const RES_STORAGE_KEY = 'keiba_race_results_v1';
     let raceResultStore = {};
+    let bulkFetchingResults = false;
+
+    function saveRaceResultsLocal() {
+      try {
+        const keys = Object.keys(raceResultStore || {});
+        const dates = [...new Set(keys.map((k) => String((raceResultStore[k] && raceResultStore[k].date) || k.slice(0, 10))).filter(Boolean))].sort().reverse().slice(0, 4);
+        const keep = new Set(dates);
+        const pruned = {};
+        keys.forEach((k) => {
+          const d = String((raceResultStore[k] && raceResultStore[k].date) || k.slice(0, 10));
+          if (!d || keep.has(d)) pruned[k] = raceResultStore[k];
+        });
+        localStorage.setItem(RES_STORAGE_KEY, JSON.stringify(pruned));
+      } catch (e) {}
+    }
+
+    function loadRaceResultsLocal() {
+      try {
+        const raw = localStorage.getItem(RES_STORAGE_KEY);
+        if (!raw) return;
+        const obj = JSON.parse(raw);
+        if (obj && typeof obj === 'object') {
+          Object.assign(raceResultStore, obj);
+        }
+      } catch (e) {}
+    }
+
+    async function fetchAllResultsForSelectedDate() {
+      if (bulkFetchingResults) return;
+      const racesObj = (predStore && predStore.races) || {};
+      const targetDate = selectedDate || (document.getElementById('dateSelect') && document.getElementById('dateSelect').value) || '';
+      const targetKeys = Object.keys(racesObj)
+        .filter((rk) => !targetDate || racesObj[rk].date === targetDate)
+        .sort((a, b) => (racesObj[a].place || '').localeCompare(racesObj[b].place || '') || (racesObj[a].raceNo - racesObj[b].raceNo));
+      if (targetKeys.length === 0) {
+        showToast('対象日のレースデータがありません');
+        return;
+      }
+      const pendingKeys = targetKeys.filter((rk) => !raceResultStore[rk]);
+      if (pendingKeys.length === 0) {
+        showToast(`${targetDate} は全${targetKeys.length}R取得済みです`);
+        return;
+      }
+      bulkFetchingResults = true;
+      const btn = document.getElementById('btnBulkRes');
+      let okCnt = 0;
+      const newlyFetched = {};
+      try {
+        for (let i = 0; i < pendingKeys.length; i++) {
+          const rk = pendingKeys[i];
+          const aiRace = racesObj[rk];
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = `⏳ ${i + 1}/${pendingKeys.length}`;
+          }
+          try {
+            const res = await gasApi('fetch_race_result', {
+              date: aiRace.date,
+              place: aiRace.place,
+              raceNo: aiRace.raceNo,
+            });
+            if (res && res.ok) {
+              res.date = aiRace.date;
+              raceResultStore[rk] = res;
+              newlyFetched[rk] = res;
+              okCnt++;
+              saveRaceResultsLocal();
+            }
+          } catch (e) {}
+          await new Promise((r) => setTimeout(r, 350));
+        }
+        if (okCnt > 0) {
+          try {
+            await gasApi('save_race_results_bulk', { results: newlyFetched });
+          } catch (e) {}
+          renderRaceViews();
+          showToast(`確定結果 ${okCnt}/${pendingKeys.length}R を取得＆保存しました`);
+        } else {
+          showToast('新しく確定した結果はありませんでした');
+        }
+      } finally {
+        bulkFetchingResults = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🏁 結果一括';
+        }
+      }
+    }
     let fetchingResultSet = new Set();
 
     async function fetchLiveResultForRace(raceKey) {
@@ -945,7 +1037,10 @@
           showToast((res && res.error) || '確定結果の取得に失敗しました');
           return;
         }
+        res.date = aiRace.date;
         raceResultStore[raceKey] = res;
+        saveRaceResultsLocal();
+        gasApi('save_race_results_bulk', { results: { [raceKey]: res } }).catch(() => {});
         renderRaceViews();
         const t3 = (res.top3 || []).map((x) => `${x.rank}着:${x.umaban}`).join(' / ');
         showToast(`${aiRace.shortKey} 確定取得完了 (${t3})`);
@@ -1367,14 +1462,6 @@
              <div class="ev-pick-list">${evPicksLong.map((x) => renderEvRow(x, true)).join('')}</div>
            </details>`
         : '';
-      {
-        const _resEv = raceResultStore && raceResultStore[raceKey];
-        const _evList = typeof evPicksMain !== 'undefined' ? evPicksMain : evPicks;
-        if (_resEv && _evList && _evList.length > 0) {
-          const _eRet = _evList.reduce((acc, x) => acc + Number((_resEv.win && (_resEv.win[x.h.umaban] || _resEv.win[String(x.h.umaban)])) || 0), 0);
-          evResBadge = _eRet > 0 ? `<span class="res-hit">✅的中 ${_eRet.toLocaleString()}円</span>` : `<span class="res-miss">❌ハズレ</span>`;
-        }
-      }
       let evResBadge = '';
       {
         const _resEv = raceResultStore && raceResultStore[raceKey];
@@ -1848,6 +1935,7 @@
           const rWrap = await gasApi('get_race_results');
           if (rWrap && rWrap.ok && rWrap.results && typeof rWrap.results === 'object') {
             Object.assign(raceResultStore, rWrap.results);
+            saveRaceResultsLocal();
           }
         } catch (e) {}
         win5BuildSig = '';
@@ -3635,6 +3723,7 @@
 
     window.onload = () => {
       loadTbState();
+      loadRaceResultsLocal();
       if (!getGasUrl() || !getApiToken()) {
         document.getElementById('syncStatus').textContent = '初回設定が必要です';
         openConfigModal();
