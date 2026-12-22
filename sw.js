@@ -1,4 +1,4 @@
-const CACHE_NAME = 'keiba-pwa-202612221012';
+const CACHE_NAME = 'keiba-pwa-20261222101847';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

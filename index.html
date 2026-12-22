@@ -1191,6 +1191,7 @@
               okCnt++;
               saveRaceResultsLocal();
             loadMyBetsFromGas();
+            if (typeof syncMyBetsAfterLoad === 'function') syncMyBetsAfterLoad();
             }
           } catch (e) {}
           await new Promise((r) => setTimeout(r, 350));
@@ -2714,6 +2715,19 @@
       if (bDay) bDay.classList.toggle('active', scope === 'day');
       if (bAll) bAll.classList.toggle('active', scope === 'all');
       renderMyBetsTab();
+    }
+
+    function syncMyBetsAfterLoad() {
+      const sel = document.getElementById('mbRaceSelect');
+      const curVal = sel ? sel.value : '';
+      populateMyBetRaceSelect(curVal);
+      renderMyBetBuilder();
+      if (!document.getElementById('tab-mybets').classList.contains('hidden')) {
+        renderMyBetsTab();
+      }
+      if (!document.getElementById('tab-aistats').classList.contains('hidden')) {
+        renderAiStatsTab();
+      }
     }
 
     function renderMyBetsTab() {
