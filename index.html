@@ -960,6 +960,32 @@
     }
     .mb-copy-btn:active { background: #e0e7ff; }
 
+  
+    /* === v13.8 馬券ビルダー数値表示強化 === */
+    .pb-hrow {
+      display: flex; align-items: center; padding: 8px 9px; border-bottom: 1px solid #e2e8f0;
+    }
+    .pb-hrow.is-cut { background: #fafafa; opacity: 0.72; }
+    .pb-hname-line {
+      display: flex; align-items: center; gap: 3px; flex-wrap: wrap;
+      font-size: 12px; font-weight: 800; color: #0f172a; line-height: 1.25;
+    }
+    .pb-metrics-line {
+      display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+      margin-top: 3px; font-size: 10.5px; color: #334155;
+      font-variant-numeric: tabular-nums; line-height: 1.25;
+    }
+    .pb-m-odds { font-weight: 800; color: #0f172a; }
+    .pb-m-pop { font-size: 9.5px; color: #64748b; font-weight: 700; }
+    .pb-m-t3 { font-weight: 800; color: #5b21b6; }
+    .pb-m-raw { font-size: 9.5px; color: #64748b; font-weight: 600; }
+    .pb-m-win { font-weight: 800; color: #0369a1; }
+    .pb-sub-line {
+      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+      margin-top: 2px; font-size: 9.5px; color: #64748b; line-height: 1.25;
+    }
+    .pb-plc-odds { color: #047857; font-weight: 700; }
+
   </style>
 </head>
 <body>
@@ -6162,12 +6188,14 @@
       if (!r) return;
       const cols = getPbCols(), w = cols.length === 3 ? 40 : 48;
       document.getElementById('pbColHead').innerHTML =
-        `<div style="width:26px;text-align:center;">番</div><div style="flex:1;padding-left:6px;">馬名 / オッズ・AI・EV</div>` +
+        `<div style="width:24px;text-align:center;">番</div><div style="flex:1;padding-left:6px;">馬名 / 3着内(素)・勝率・EV・騎手</div>` +
         cols.map((c) => `<div style="width:${w}px;text-align:center;">${c.l}</div>`).join('');
 
       const horses = [...(r.horses || [])];
       const useHyb = horses.some((h) => Number(h.probHybTop3 || 0) > 0);
+      const useHybWin = horses.some((h) => Number(h.probHybWin || 0) > 0);
       const getAiP = (h) => (useHyb && Number(h.probHybTop3 || 0) > 0) ? Number(h.probHybTop3) : Number(h.probTop3 || 0);
+      const getWinP = (h) => (useHybWin && Number(h.probHybWin || 0) > 0) ? Number(h.probHybWin) : Number(h.probWin || 0);
       const evMap = computeHorseEvMap(horses);
       const aiRankMap = {};
       [...horses].sort((a, b) => getAiP(b) - getAiP(a)).forEach((h, i) => { aiRankMap[Number(h.umaban)] = i + 1; });
@@ -6185,14 +6213,25 @@
         const u = Number(h.umaban);
         const waku = Math.min(8, Math.max(1, Number(h.waku || 1)));
         const aiP = getAiP(h);
+        const rawT3 = Number(h.probTop3 || 0);
+        const winP = getWinP(h);
         const aiRk = aiRankMap[u] || 99;
-        const aiBadge = aiRk <= 3 ? `<span class="tag tag-blue" style="margin-right:3px;">AI${aiRk}</span>` : '';
+        const aiBadge = `<span class="tag ${aiRk <= 3 ? 'tag-blue' : 'tag-gray'}" style="margin-right:0;">${aiRk}位</span>`;
+        const wrBadge = wideRoleBadgeHtml(h.wideRole);
         const ckBadge = chokyoBadgeHtml(h.chokyoRank);
+        const tbBadge = getTbMatchBadge(h.waku, h.style, r);
         const odStr = h.odds ? `${Number(h.odds).toFixed(1)}倍` : '-';
         const popStr = h.pop ? `(${h.pop}人)` : '';
-        const evInfo = evMap[u] || { winEv: 0 };
+        const evInfo = evMap[u] || { winEv: 0, aiGap: 0 };
+        const gapBadge = evInfo.aiGap >= 5.0 ? `<span class="gap-pill" style="margin-left:0;">AI+${evInfo.aiGap.toFixed(0)}%</span>` : '';
         const evCls = evInfo.winEv >= 0.95 ? 'ev-pill-hi' : (evInfo.winEv >= 0.85 ? 'ev-pill-ok' : 'ev-pill-low');
-        const evTag = evInfo.winEv > 0 ? ` ｜ <span class="ev-pill ${evCls}" style="font-size:9.5px;padding:0 4px;">EV ${evInfo.winEv.toFixed(2)}</span>` : '';
+        const evTag = evInfo.winEv > 0 ? `<span class="ev-pill ${evCls}" style="font-size:9.5px;padding:0 5px;">EV ${evInfo.winEv.toFixed(2)}</span>` : '';
+        const rawSub = (useHyb && Number(h.probHybTop3 || 0) > 0) ? `<span class="pb-m-raw">(素${rawT3.toFixed(0)})</span>` : '';
+        const plcHtml = h.placeMin ? `<span class="pb-plc-odds">複${Number(h.placeMin).toFixed(1)}-${Number(h.placeMax || h.placeMin).toFixed(1)}</span>` : '';
+        const jkStr = [h.jockey || '', h.style ? `脚:${h.style}` : ''].filter(Boolean).join('・');
+        const ckDet = h.chokyoDetail ? `<span>${formatChokyoDetailHtml(h.chokyoDetail)}</span>` : '';
+        const isCut = h.wideRole === '消し';
+
         const ctrls = cols.map((c) => {
           if (c.t === 'rad') {
             const on = (c.i === 1 ? pb.axis1 === u : pb.axis2 === u);
@@ -6201,11 +6240,25 @@
           const on = pb[c.k].has(u);
           return `<div style="width:${w}px;text-align:center;"><button type="button" class="pb-chk ${on ? 'on' : ''}" onclick="togglePbPick('${c.k}',${u})">${on ? '✓' : '＋'}</button></div>`;
         }).join('');
-        return `<div class="pb-hrow">
-          <span class="uma-badge w${waku}" style="margin-right:0;">${u}</span>
+
+        return `<div class="pb-hrow ${isCut ? 'is-cut' : ''}">
+          <span class="uma-badge w${waku}" style="margin-right:0;flex-shrink:0;">${u}</span>
           <div style="flex:1;min-width:0;padding:0 7px;">
-            <div style="font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${aiBadge}${esc(h.name || '')}${ckBadge}</div>
-            <div style="font-size:10px;color:#64748b;"><b>${odStr}</b>${popStr} ｜ <span style="color:#4f46e5;font-weight:700;">${useHyb ? 'M3' : 'AI'} ${aiP.toFixed(0)}%</span>${evTag}</div>
+            <div class="pb-hname-line">
+              ${aiBadge}<span>${esc(h.name || '')}</span>${gapBadge}${ckBadge}${tbBadge}
+            </div>
+            <div class="pb-metrics-line">
+              <span><span class="pb-m-odds">${odStr}</span><span class="pb-m-pop">${popStr}</span></span>
+              <span class="pb-m-t3">3着${aiP.toFixed(0)}%${rawSub}</span>
+              <span class="pb-m-win">勝${winP.toFixed(1)}%</span>
+              ${evTag}
+            </div>
+            <div class="pb-sub-line">
+              ${wrBadge}
+              ${jkStr ? `<span>${esc(jkStr)}</span>` : ''}
+              ${plcHtml}
+              ${ckDet}
+            </div>
           </div>
           ${ctrls}
         </div>`;
