@@ -568,6 +568,52 @@
       font-weight: 800; font-size: 14px; color: #0f172a; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;
     }
 
+  
+    /* === 結果一覧タブ (tab-quickres) === */
+    .qr-head-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .qr-title { font-size: 14px; font-weight: 800; color: #0f172a; }
+    .qr-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 8px; }
+    .qr-kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 4px; text-align: center; }
+    .qr-kpi-t { font-size: 9px; font-weight: 700; color: #64748b; }
+    .qr-kpi-v { font-size: 12px; font-weight: 800; color: #0f172a; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .qr-kpi-s { font-size: 9px; color: #64748b; margin-top: 1px; }
+    .qr-pos { color: #059669 !important; }
+    .qr-neg { color: #dc2626 !important; }
+    .qr-card {
+      background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid #cbd5e1;
+      border-radius: 10px; margin-bottom: 7px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .qr-card.is-hit { border-left-color: #10b981; }
+    .qr-card.is-miss { border-left-color: #94a3b8; }
+    .qr-sum { list-style: none; padding: 9px 11px; cursor: pointer; }
+    .qr-sum::-webkit-details-marker { display: none; }
+    .qr-sum-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .qr-sum-left { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
+    .qr-race-lbl { font-size: 13px; font-weight: 800; color: #0f172a; white-space: nowrap; }
+    .qr-rk { font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; flex-shrink: 0; }
+    .qr-rk-s { background: #fee2e2; color: #b91c1c; }
+    .qr-rk-a { background: #ffedd5; color: #c2410c; }
+    .qr-rk-b { background: #dbeafe; color: #1d4ed8; }
+    .qr-rk-k { background: #f1f5f9; color: #475569; }
+    .qr-tm { font-size: 10px; color: #64748b; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .qr-rname { font-size: 11px; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .qr-st { font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 6px; white-space: nowrap; }
+    .qr-st-hit { background: #d1fae5; color: #065f46; }
+    .qr-st-miss { background: #f1f5f9; color: #64748b; }
+    .qr-st-wait { background: #f8fafc; color: #94a3b8; border: 1px dashed #cbd5e1; }
+    .qr-sum-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .qr-mini-tag { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px; }
+    .qr-mt-hit { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .qr-mt-miss { background: #f8fafc; color: #94a3b8; border: 1px solid #e2e8f0; }
+    .qr-mt-mute { background: #f8fafc; color: #94a3b8; }
+    .qr-det-body { padding: 8px 11px 11px; border-top: 1px solid #f1f5f9; background: #f8fafc; }
+    .qr-det-row { padding: 6px 0; border-bottom: 1px dashed #e2e8f0; }
+    .qr-det-row:last-child { border-bottom: none; }
+    .qr-det-top { display: flex; justify-content: space-between; font-size: 11px; color: #1e293b; }
+    .qr-det-tix { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; font-size: 10px; }
+    .qr-tk-hit { background: #10b981; color: #fff; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
+    .qr-tk-miss { background: #fff; color: #64748b; border: 1px solid #cbd5e1; padding: 1px 5px; border-radius: 4px; }
+
   </style>
 </head>
 <body>
@@ -584,6 +630,28 @@
   </header>
 
   <div class="container">
+    <!-- ========== 1.5 結果一覧タブ（パッと見＋詳細展開） ========== -->
+    <div id="tab-quickres" class="hidden">
+      <div class="card ctrl-card-compact">
+        <div class="qr-head-row">
+          <div>
+            <div class="qr-title">🏁 当日レース結果 ＆ 的中一覧</div>
+            <div id="qrMeta" class="helper" style="margin-top:2px;">読込中...</div>
+          </div>
+          <button id="btnQrFetch" class="qbtn q-res" onclick="refreshQuickResResults()">🏁 結果更新</button>
+        </div>
+        <div id="qrSummaryGrid" class="qr-kpi-grid"></div>
+        <div id="qrPlacePills" class="place-quick-pills" style="margin-top:8px;"></div>
+        <div id="qrFilterPills" class="preset-bar" style="margin-top:6px;margin-bottom:0;">
+          <span class="rchip rchip-mini selected" data-qf="all" onclick="setQuickResFilter('all', this)">すべて</span>
+          <span class="rchip rchip-mini" data-qf="hit" onclick="setQuickResFilter('hit', this)">🎯 的中のみ</span>
+          <span class="rchip rchip-mini" data-qf="miss" onclick="setQuickResFilter('miss', this)">❌ 外れのみ</span>
+          <span class="rchip rchip-mini" data-qf="sa" onclick="setQuickResFilter('sa', this)">勝負(S/A)</span>
+        </div>
+      </div>
+      <div id="qrListRoot"></div>
+    </div>
+
     <!-- ========== 1. 3予想統合タブ ========== -->
     <div id="tab-predict">
       <div class="card ctrl-card-compact">
@@ -882,13 +950,16 @@
 
   <!-- アプリ風ボトムバー（3タブ構成） -->
   <nav class="bottom-nav">
-    <div class="bnav-item active" onclick="switchTab('predict', this)">
+    <div class="bnav-item active" data-tab="predict" onclick="switchTab('predict', this)">
       <span class="bnav-ico">🏇</span><span>予想</span>
     </div>
-    <div class="bnav-item" onclick="switchTab('aistats', this)">
+    <div class="bnav-item" data-tab="quickres" onclick="switchTab('quickres', this)">
+      <span class="bnav-ico">🏁</span><span>結果</span>
+    </div>
+    <div class="bnav-item" data-tab="aistats" onclick="switchTab('aistats', this)">
       <span class="bnav-ico">📊</span><span>AI収支</span>
     </div>
-    <div class="bnav-item" onclick="switchTab('mybets', this)">
+    <div class="bnav-item" data-tab="mybets" onclick="switchTab('mybets', this)">
       <span class="bnav-ico">🎫</span><span>実馬券</span>
     </div>
   </nav>
@@ -2846,14 +2917,247 @@
       listEl.innerHTML = cardsHtml || `<div class="helper">まだ実馬券の記録がありません。予想タブの買い目カード上部「📝実馬券へ」ボタンからワンタップでコピーできます。</div>`;
     }
 
+    let qrSelectedPlace = 'ALL';
+    let qrFilterMode = 'all';
+
+    function setQuickResPlace(place) {
+      qrSelectedPlace = place;
+      renderQuickResTab();
+    }
+
+    function setQuickResFilter(mode, el) {
+      qrFilterMode = mode;
+      document.querySelectorAll('#qrFilterPills .rchip-mini').forEach((c) => c.classList.remove('selected'));
+      if (el) el.classList.add('selected');
+      renderQuickResTab();
+    }
+
+    async function refreshQuickResResults() {
+      const btn = document.getElementById('btnQrFetch');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳取得中'; }
+      try {
+        await fetchAllResultsForSelectedDate();
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🏁 結果更新'; }
+        renderQuickResTab();
+      }
+    }
+
+    function jumpToPredictRace(raceKey) {
+      const race = predStore && predStore.races && predStore.races[raceKey];
+      if (!race) return;
+      const navPred = document.querySelector('.bottom-nav .bnav-item[data-tab="predict"]');
+      switchTab('predict', navPred);
+      const singlePill = document.querySelector('#scopeGroup .pill[data-val="single"]');
+      if (singlePill) selectScope('single', singlePill);
+      const pSel = document.getElementById('placeSelect');
+      if (pSel && race.place) {
+        pSel.value = race.place;
+        renderPlaceQuickPills();
+        onPlaceChange(raceKey);
+      }
+    }
+
+    function renderQuickResTab() {
+      const metaEl = document.getElementById('qrMeta');
+      const kpiEl = document.getElementById('qrSummaryGrid');
+      const placeEl = document.getElementById('qrPlacePills');
+      const listEl = document.getElementById('qrListRoot');
+      if (!metaEl || !kpiEl || !placeEl || !listEl) return;
+
+      const racesObj = (predStore && predStore.races) || {};
+      const curDate = selectedDate || (document.getElementById('dateSelect') && document.getElementById('dateSelect').value) || getLatestRaceDate() || '';
+      const entries = Object.keys(racesObj)
+        .filter((rk) => !curDate || racesObj[rk].date === curDate)
+        .map((rk) => ({ rk, race: racesObj[rk] }))
+        .sort((a, b) => placeOrderIndex(a.race.place) - placeOrderIndex(b.race.place) || (a.race.raceNo - b.race.raceNo));
+
+      const places = [...new Set(entries.map((e) => e.race.place).filter(Boolean))];
+      if (qrSelectedPlace !== 'ALL' && !places.includes(qrSelectedPlace)) qrSelectedPlace = 'ALL';
+      placeEl.innerHTML = ['ALL', ...places].map((p) => {
+        const lbl = p === 'ALL' ? '全場' : p;
+        return `<button type="button" class="pq-btn ${qrSelectedPlace === p ? 'active' : ''}" onclick="setQuickResPlace('${esc(p)}')">${esc(lbl)}</button>`;
+      }).join('');
+
+      const sum = {
+        settled: 0,
+        anyHit: 0,
+        w_hit: { n: 0, hit: 0, cost: 0, ret: 0 },
+        t_hit: { n: 0, hit: 0, cost: 0, ret: 0 },
+        win_ev: { n: 0, hit: 0, cost: 0, ret: 0 },
+      };
+
+      const cards = [];
+      entries.forEach(({ rk, race }) => {
+        const res = raceResultStore && raceResultStore[rk];
+        const plan = computeRecommendedBets(race);
+        const conf = (race.aiConfRank || 'KEN').trim() || 'KEN';
+        const evUmas = typeof getWinEvPicksForStats === 'function' ? getWinEvPicksForStats(race) : [];
+
+        const evalWideDet = (tix) => {
+          const items = (tix || []).map((tk) => {
+            const a = Math.min(tk.pair[0], tk.pair[1]), b = Math.max(tk.pair[0], tk.pair[1]);
+            const key = `${a}-${b}`;
+            const pay = res ? Number((res.wide && res.wide[key]) || 0) : 0;
+            return { key, pay };
+          });
+          return { cost: items.length * 100, ret: items.reduce((s, x) => s + x.pay, 0), items };
+        };
+        const evalTrioDet = (tix) => {
+          const items = (tix || []).map((t) => {
+            const key = [...t].sort((a, b) => a - b).join('-');
+            const pay = res ? Number((res.trio && res.trio[key]) || 0) : 0;
+            return { key, pay };
+          });
+          return { cost: items.length * 100, ret: items.reduce((s, x) => s + x.pay, 0), items };
+        };
+        const evalEvDet = (umas) => {
+          const items = (umas || []).map((u) => {
+            const pay = res ? Number((res.win && (res.win[u] || res.win[String(u)])) || 0) : 0;
+            return { key: `${u}番`, pay };
+          });
+          return { cost: items.length * 100, ret: items.reduce((s, x) => s + x.pay, 0), items };
+        };
+
+        let det = null;
+        let hasAnyHit = false;
+        let maxRet = 0;
+        if (res && plan) {
+          sum.settled++;
+          det = {
+            w_hit: evalWideDet(plan.hit.wide.tickets),
+            t_hit: evalTrioDet(plan.hit.trio.tickets),
+            w_pay: evalWideDet(plan.pay.wide.tickets),
+            t_pay: evalTrioDet(plan.pay.trio.tickets),
+            win_ev: evalEvDet(evUmas),
+          };
+          ['w_hit', 't_hit', 'win_ev'].forEach((k) => {
+            if (det[k].cost > 0) {
+              sum[k].n++;
+              if (det[k].ret > 0) sum[k].hit++;
+              sum[k].cost += det[k].cost;
+              sum[k].ret += det[k].ret;
+            }
+          });
+          const allRets = [det.w_hit.ret, det.t_hit.ret, det.w_pay.ret, det.t_pay.ret, det.win_ev.ret];
+          maxRet = Math.max(...allRets, 0);
+          hasAnyHit = maxRet > 0;
+          if (hasAnyHit) sum.anyHit++;
+        }
+
+        if (qrSelectedPlace !== 'ALL' && race.place !== qrSelectedPlace) return;
+        if (qrFilterMode === 'hit' && (!res || !hasAnyHit)) return;
+        if (qrFilterMode === 'miss' && (!res || hasAnyHit)) return;
+        if (qrFilterMode === 'sa' && !['S', 'A'].includes(conf)) return;
+
+        const rkCls = conf === 'S' ? 'qr-rk-s' : (conf === 'A' ? 'qr-rk-a' : (conf === 'B' ? 'qr-rk-b' : 'qr-rk-k'));
+        const tm = race.postTime ? String(race.postTime).slice(0, 5) : '';
+
+        let statusHtml = `<span class="qr-st qr-st-wait">⏳ 未確定</span>`;
+        let tagsHtml = `<span class="qr-mini-tag qr-mt-mute">結果未取得</span>`;
+        let detailHtml = `<div class="helper">まだ確定結果が取得されていません。上の「🏁 結果更新」を押してください。</div>`;
+
+        if (res && det) {
+          statusHtml = hasAnyHit
+            ? `<span class="qr-st qr-st-hit">🎯 的中 <small>最大¥${maxRet.toLocaleString()}</small></span>`
+            : `<span class="qr-st qr-st-miss">❌ 外れ</span>`;
+
+          const mkTag = (lbl, d) => {
+            if (d.cost <= 0) return '';
+            return d.ret > 0
+              ? `<span class="qr-mini-tag qr-mt-hit">${lbl} 🎯¥${d.ret.toLocaleString()}</span>`
+              : `<span class="qr-mini-tag qr-mt-miss">${lbl} ❌</span>`;
+          };
+          tagsHtml = [
+            mkTag('W的中', det.w_hit),
+            mkTag('3連的中', det.t_hit),
+            mkTag('W配当', det.w_pay),
+            mkTag('3連配当', det.t_pay),
+            mkTag('単EV', det.win_ev),
+          ].filter(Boolean).join('');
+
+          const rowsDef = [
+            ['🎯 的中ワイド', det.w_hit],
+            ['🎯 的中3連複', det.t_hit],
+            ['💎 配当ワイド', det.w_pay],
+            ['💎 配当3連複', det.t_pay],
+            ['🔥 単勝EV', det.win_ev],
+          ];
+          const detRows = rowsDef.filter(([, d]) => d.cost > 0).map(([lbl, d]) => {
+            const diff = d.ret - d.cost;
+            const diffStr = `${diff >= 0 ? '+' : ''}¥${diff.toLocaleString()}`;
+            const diffCls = diff > 0 ? 'qr-pos' : (diff < 0 ? 'qr-neg' : '');
+            const tixStr = d.items.map((it) =>
+              it.pay > 0
+                ? `<span class="qr-tk-hit">${esc(it.key)}(¥${it.pay.toLocaleString()})</span>`
+                : `<span class="qr-tk-miss">${esc(it.key)}</span>`
+            ).join(' ');
+            return `
+              <div class="qr-det-row">
+                <div class="qr-det-top">
+                  <span><b>${lbl}</b> <small>(¥${d.cost.toLocaleString()}→¥${d.ret.toLocaleString()})</small></span>
+                  <span class="${diffCls}"><b>${diffStr}</b></span>
+                </div>
+                <div class="qr-det-tix">${tixStr}</div>
+              </div>`;
+          }).join('');
+
+          detailHtml = `
+            <div class="qr-det-list">${detRows}</div>
+            <div style="margin-top:8px;text-align:right;">
+              <button type="button" class="qbtn q-jiku" onclick="jumpToPredictRace('${esc(rk)}')">🏇 このレースの予想詳細を開く</button>
+            </div>`;
+        }
+
+        cards.push(`
+          <details class="qr-card ${res ? (hasAnyHit ? 'is-hit' : 'is-miss') : 'is-wait'}">
+            <summary class="qr-sum">
+              <div class="qr-sum-top">
+                <div class="qr-sum-left">
+                  <span class="qr-race-lbl">${esc(race.place)}${race.raceNo}R</span>
+                  <span class="qr-rk ${rkCls}">${esc(conf)}</span>
+                  ${tm ? `<span class="qr-tm">${esc(tm)}</span>` : ''}
+                  <span class="qr-rname">${esc(race.raceName || '')}</span>
+                </div>
+                <div>${statusHtml}</div>
+              </div>
+              <div class="qr-sum-tags">${tagsHtml}</div>
+            </summary>
+            <div class="qr-det-body">${detailHtml}</div>
+          </details>
+        `);
+      });
+
+      metaEl.textContent = `${curDate || '最新日'} ｜ 確定 ${sum.settled} / ${entries.length}R ｜ 的中 ${sum.anyHit}R`;
+
+      const fmtDiff = (d) => `${d >= 0 ? '+' : ''}¥${d.toLocaleString()}`;
+      const mkKpi = (ttl, s) => {
+        const diff = s.ret - s.cost;
+        const cls = s.cost > 0 ? (diff >= 0 ? 'qr-pos' : 'qr-neg') : '';
+        const sub = s.n > 0 ? `${s.hit}/${s.n}R (${Math.round(s.hit / s.n * 100)}%)` : '0R';
+        return `<div class="qr-kpi"><div class="qr-kpi-t">${ttl}</div><div class="qr-kpi-v ${cls}">${s.cost > 0 ? fmtDiff(diff) : '-'}</div><div class="qr-kpi-s">${sub}</div></div>`;
+      };
+      kpiEl.innerHTML = [
+        `<div class="qr-kpi"><div class="qr-kpi-t">確定 / 的中</div><div class="qr-kpi-v">${sum.anyHit}<small>/${sum.settled}R</small></div><div class="qr-kpi-s">全${entries.length}R中</div></div>`,
+        mkKpi('🎯W的中', sum.w_hit),
+        mkKpi('🎯3連的中', sum.t_hit),
+        mkKpi('🔥単勝EV', sum.win_ev),
+      ].join('');
+
+      listEl.innerHTML = cards.length
+        ? cards.join('')
+        : `<div class="card"><div class="helper">条件に一致するレースがありません。</div></div>`;
+    }
+
     function switchTab(name, el) {
-      ['predict', 'aistats', 'mybets', 'record', 'result', 'stats'].forEach((n) => {
+      ['predict', 'quickres', 'aistats', 'mybets', 'record', 'result', 'stats'].forEach((n) => {
         const node = document.getElementById('tab-' + n);
         if (node) node.classList.toggle('hidden', n !== name);
       });
       document.querySelectorAll('.bnav-item').forEach((t) => t.classList.remove('active'));
       if (el) el.classList.add('active');
       window.scrollTo({ top: 0, behavior: 'instant' });
+      if (name === 'quickres') renderQuickResTab();
       if (name === 'aistats') renderAiStatsTab();
       if (name === 'mybets') {
         populateMyBetRaceSelect(document.getElementById('mbRaceSelect') && document.getElementById('mbRaceSelect').value);
