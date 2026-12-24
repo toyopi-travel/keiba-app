@@ -6188,7 +6188,7 @@
       if (!r) return;
       const cols = getPbCols(), w = cols.length === 3 ? 40 : 48;
       document.getElementById('pbColHead').innerHTML =
-        `<div style="width:24px;text-align:center;">番</div><div style="flex:1;padding-left:6px;">馬名 / 3着内(素)・勝率・EV・騎手</div>` +
+        `<div style="width:24px;text-align:center;">番</div><div style="flex:1;padding-left:6px;">馬名 / M3・素AI(3着・勝率)・EV</div>` +
         cols.map((c) => `<div style="width:${w}px;text-align:center;">${c.l}</div>`).join('');
 
       const horses = [...(r.horses || [])];
@@ -6215,6 +6215,7 @@
         const aiP = getAiP(h);
         const rawT3 = Number(h.probTop3 || 0);
         const winP = getWinP(h);
+        const rawWin = Number(h.probWin || 0);
         const aiRk = aiRankMap[u] || 99;
         const aiBadge = `<span class="tag ${aiRk <= 3 ? 'tag-blue' : 'tag-gray'}" style="margin-right:0;">${aiRk}位</span>`;
         const wrBadge = wideRoleBadgeHtml(h.wideRole);
@@ -6226,10 +6227,12 @@
         const gapBadge = evInfo.aiGap >= 5.0 ? `<span class="gap-pill" style="margin-left:0;">AI+${evInfo.aiGap.toFixed(0)}%</span>` : '';
         const evCls = evInfo.winEv >= 0.95 ? 'ev-pill-hi' : (evInfo.winEv >= 0.85 ? 'ev-pill-ok' : 'ev-pill-low');
         const evTag = evInfo.winEv > 0 ? `<span class="ev-pill ${evCls}" style="font-size:9.5px;padding:0 5px;">EV ${evInfo.winEv.toFixed(2)}</span>` : '';
-        const rawSub = (useHyb && Number(h.probHybTop3 || 0) > 0) ? `<span class="pb-m-raw">(素${rawT3.toFixed(0)})</span>` : '';
+        const hasM3Row = (useHyb && Number(h.probHybTop3 || 0) > 0) || (useHybWin && Number(h.probHybWin || 0) > 0);
+        const rawProbHtml = hasM3Row
+          ? `<span style="color:#475569;font-weight:700;">素 3着${rawT3.toFixed(0)}% / 勝${rawWin.toFixed(1)}%</span>`
+          : '';
         const plcHtml = h.placeMin ? `<span class="pb-plc-odds">複${Number(h.placeMin).toFixed(1)}-${Number(h.placeMax || h.placeMin).toFixed(1)}</span>` : '';
         const jkStr = [h.jockey || '', h.style ? `脚:${h.style}` : ''].filter(Boolean).join('・');
-        const ckDet = h.chokyoDetail ? `<span>${formatChokyoDetailHtml(h.chokyoDetail)}</span>` : '';
         const isCut = h.wideRole === '消し';
 
         const ctrls = cols.map((c) => {
@@ -6249,15 +6252,15 @@
             </div>
             <div class="pb-metrics-line">
               <span><span class="pb-m-odds">${odStr}</span><span class="pb-m-pop">${popStr}</span></span>
-              <span class="pb-m-t3">3着${aiP.toFixed(0)}%${rawSub}</span>
+              <span class="pb-m-t3">${hasM3Row ? 'M3' : 'AI'} 3着${aiP.toFixed(0)}%</span>
               <span class="pb-m-win">勝${winP.toFixed(1)}%</span>
               ${evTag}
             </div>
             <div class="pb-sub-line">
+              ${rawProbHtml}
               ${wrBadge}
               ${jkStr ? `<span>${esc(jkStr)}</span>` : ''}
               ${plcHtml}
-              ${ckDet}
             </div>
           </div>
           ${ctrls}
