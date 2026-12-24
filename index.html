@@ -703,9 +703,10 @@
     .pb-sort-seg { display: flex; background: #e2e8f0; padding: 2px; border-radius: 8px; flex-shrink: 0; }
     .pb-sort-btn {
       border: none; background: transparent; color: #475569;
-      font-size: 10.5px; font-weight: 800; padding: 5px 7px; border-radius: 6px; cursor: pointer;
+      font-size: 10px; font-weight: 800; padding: 5px 5px; border-radius: 6px; cursor: pointer; white-space: nowrap;
     }
     .pb-sort-btn.active { background: #0f172a; color: #fff; }
+    .pb-sort-btn.active-ev { background: #ea580c; color: #fff; }
     .pb-nagashi-box {
       margin-top: 7px; background: #eef2ff; border: 1px solid #c7d2fe;
       border-radius: 9px; padding: 7px 8px; display: flex; flex-direction: column; gap: 6px;
@@ -1189,6 +1190,7 @@
             <button type="button" id="pbs-num" class="pb-sort-btn active" onclick="setPbSort('num')">馬番</button>
             <button type="button" id="pbs-pop" class="pb-sort-btn" onclick="setPbSort('pop')">人気</button>
             <button type="button" id="pbs-ai" class="pb-sort-btn" onclick="setPbSort('ai')">AI</button>
+            <button type="button" id="pbs-ev" class="pb-sort-btn" onclick="setPbSort('ev')">EV</button>
           </div>
         </div>
         <div id="pbNagashiBox" class="pb-nagashi-box hidden"></div>
@@ -5921,7 +5923,12 @@
         `<button type="button" class="pb-seg-btn ${pb.method === k ? 'active' : ''}" ${sgl && k !== 'formation' ? 'disabled style="opacity:0.35;"' : ''} onclick="setPbMethod('${k}')">${l}</button>`
       ).join('');
 
-      ['num', 'pop', 'ai'].forEach((s) => document.getElementById('pbs-' + s).classList.toggle('active', pb.sort === s));
+      ['num', 'pop', 'ai', 'ev'].forEach((s) => {
+        const el = document.getElementById('pbs-' + s);
+        if (!el) return;
+        el.classList.toggle('active', pb.sort === s && s !== 'ev');
+        el.classList.toggle('active-ev', pb.sort === 'ev' && s === 'ev');
+      });
 
       const nb = document.getElementById('pbNagashiBox');
       const showN = pb.method === 'nagashi' && (pb.betType === 'exacta' || pbIsTriple(pb.betType));
@@ -5974,17 +5981,23 @@
       if (!r) return;
       const cols = getPbCols(), w = cols.length === 3 ? 40 : 48;
       document.getElementById('pbColHead').innerHTML =
-        `<div style="width:26px;text-align:center;">番</div><div style="flex:1;padding-left:6px;">馬名 / オッズ・AI</div>` +
+        `<div style="width:26px;text-align:center;">番</div><div style="flex:1;padding-left:6px;">馬名 / オッズ・AI・EV</div>` +
         cols.map((c) => `<div style="width:${w}px;text-align:center;">${c.l}</div>`).join('');
 
       const horses = [...(r.horses || [])];
       const useHyb = horses.some((h) => Number(h.probHybTop3 || 0) > 0);
       const getAiP = (h) => (useHyb && Number(h.probHybTop3 || 0) > 0) ? Number(h.probHybTop3) : Number(h.probTop3 || 0);
+      const evMap = computeHorseEvMap(horses);
       const aiRankMap = {};
       [...horses].sort((a, b) => getAiP(b) - getAiP(a)).forEach((h, i) => { aiRankMap[Number(h.umaban)] = i + 1; });
 
       if (pb.sort === 'num') horses.sort((a, b) => Number(a.umaban) - Number(b.umaban));
       else if (pb.sort === 'pop') horses.sort((a, b) => (Number(a.pop) || 99) - (Number(b.pop) || 99) || Number(a.umaban) - Number(b.umaban));
+      else if (pb.sort === 'ev') horses.sort((a, b) => {
+        const ea = (evMap[Number(a.umaban)] || {}).winEv || 0;
+        const eb = (evMap[Number(b.umaban)] || {}).winEv || 0;
+        return eb !== ea ? (eb - ea) : ((aiRankMap[Number(a.umaban)] || 99) - (aiRankMap[Number(b.umaban)] || 99));
+      });
       else horses.sort((a, b) => getAiP(b) - getAiP(a));
 
       document.getElementById('pbHorseList').innerHTML = horses.map((h) => {
@@ -5996,6 +6009,9 @@
         const ckBadge = chokyoBadgeHtml(h.chokyoRank);
         const odStr = h.odds ? `${Number(h.odds).toFixed(1)}倍` : '-';
         const popStr = h.pop ? `(${h.pop}人)` : '';
+        const evInfo = evMap[u] || { winEv: 0 };
+        const evCls = evInfo.winEv >= 0.95 ? 'ev-pill-hi' : (evInfo.winEv >= 0.85 ? 'ev-pill-ok' : 'ev-pill-low');
+        const evTag = evInfo.winEv > 0 ? ` ｜ <span class="ev-pill ${evCls}" style="font-size:9.5px;padding:0 4px;">EV ${evInfo.winEv.toFixed(2)}</span>` : '';
         const ctrls = cols.map((c) => {
           if (c.t === 'rad') {
             const on = (c.i === 1 ? pb.axis1 === u : pb.axis2 === u);
@@ -6008,7 +6024,7 @@
           <span class="uma-badge w${waku}" style="margin-right:0;">${u}</span>
           <div style="flex:1;min-width:0;padding:0 7px;">
             <div style="font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${aiBadge}${esc(h.name || '')}${ckBadge}</div>
-            <div style="font-size:10px;color:#64748b;"><b>${odStr}</b>${popStr} ｜ <span style="color:#4f46e5;font-weight:700;">${useHyb ? 'M3' : 'AI'} ${aiP.toFixed(0)}%</span></div>
+            <div style="font-size:10px;color:#64748b;"><b>${odStr}</b>${popStr} ｜ <span style="color:#4f46e5;font-weight:700;">${useHyb ? 'M3' : 'AI'} ${aiP.toFixed(0)}%</span>${evTag}</div>
           </div>
           ${ctrls}
         </div>`;
