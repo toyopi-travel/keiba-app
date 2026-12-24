@@ -109,7 +109,7 @@
     .q-jiku { background: var(--primary); }
     .q-ana { background: var(--warn); }
     .q-keshi { background: #6b7280; }
-    .q-live { background: #0e9f6e; padding: 5px 8px; }
+    .q-live { background: #2563eb; padding: 5px 8px; }
     .ord-list { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
     .ord-item { display: flex; align-items: center; justify-content: space-between; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 7px; padding: 6px 8px; font-size: 12px; font-weight: 700; gap: 6px; }
     .ord-btns { display: flex; gap: 4px; flex-shrink: 0; }
@@ -813,6 +813,152 @@
       background: #fef3c7; color: #b45309; font-size: 9.5px; font-weight: 800;
       padding: 1px 5px; border-radius: 4px; margin-left: 4px;
     }
+
+  
+    /* === v13.7 レースカード刷新 & 役割別カラー完全分離 === */
+    body { background: #e8eef5; }
+    .card {
+      border-radius: 13px;
+      border: 1px solid #dde4ee;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .rc-card {
+      padding: 0 !important;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.07);
+    }
+    .rc-head {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #fff;
+      padding: 11px 12px 10px;
+    }
+    .rc-head-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .rc-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.25;
+      color: #fff;
+    }
+    .rc-badges {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .rc-meta {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 5px;
+      font-size: 11px;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+    .rc-time-pill {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .rc-live-pill {
+      display: inline-block;
+      background: rgba(59, 130, 246, 0.25);
+      color: #93c5fd;
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .rc-actions {
+      display: grid;
+      grid-template-columns: 1.15fr 0.8fr 1.25fr;
+      gap: 6px;
+      margin-top: 9px;
+    }
+    .rc-act-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      text-align: center;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    .rc-act-btn:active { transform: scale(0.96); }
+    .rc-act-btn:disabled { opacity: 0.55; cursor: default; }
+    .rc-act-odds {
+      background: #2563eb;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+    }
+    .rc-act-res {
+      background: #334155;
+      color: #f1f5f9;
+      border: 1px solid #475569;
+    }
+    .rc-act-res.done {
+      background: rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      border: 1px solid #475569;
+    }
+    .rc-act-bet {
+      background: #10b981;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.35);
+    }
+    .rc-body {
+      padding: 10px 11px 12px;
+      background: #fff;
+    }
+    .mb-copy-bar {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 9px;
+      background: #f5f3ff;
+      border-bottom: 1px solid #ddd6fe;
+      font-size: 11px;
+    }
+    .mb-copy-lbl {
+      font-weight: 800;
+      color: #4338ca;
+      font-size: 10.5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mb-copy-btn {
+      border: 1px solid #c7d2fe;
+      background: #fff;
+      color: #3730a3;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mb-copy-btn:active { background: #e0e7ff; }
 
   </style>
 </head>
@@ -2166,7 +2312,7 @@
       return `
         <div class="bet-card">
           <div class="mb-copy-bar">
-            <button type="button" class="mb-copy-btn" style="background:#059669;color:#fff;border-color:#059669;" onclick="openProBuilder('${esc(raceKey)}', null, false)">📝 馬券を組む</button>
+            <span class="mb-copy-lbl">ビルダーへ追加:</span>
             <button type="button" class="mb-copy-btn" onclick="openProBuilderFromAi('${esc(raceKey)}','w_hit')">＋🎯W</button>
             <button type="button" class="mb-copy-btn" onclick="openProBuilderFromAi('${esc(raceKey)}','t_hit')">＋🎯3複</button>
             <button type="button" class="mb-copy-btn" onclick="openProBuilderFromAi('${esc(raceKey)}','w_pay')">＋💎W</button>
@@ -5080,10 +5226,22 @@
       const loading = fetchingOddsSet.has(raceKey);
       const live = liveOddsStore[raceKey];
       const tm = live && live.officialDatetime ? live.officialDatetime.slice(11, 16) : '';
-      const liveBadge = live ? `<span class="tag tag-green">📡${esc(tm || 'LIVE')}</span>` : '';
+      const liveBadge = live ? `<span class="tag tag-blue">📡${esc(tm || 'LIVE')}</span>` : '';
       const resLoading = fetchingResultSet.has(raceKey);
       const hasRes = Boolean(raceResultStore && raceResultStore[raceKey]);
       return `${liveBadge}<button type="button" class="qbtn q-live" ${loading ? 'disabled' : ''} onclick="fetchLiveOddsForRace('${esc(raceKey)}')">${loading ? '⏳取得中...' : '📡 オッズ・ワイド'}</button><button type="button" class="qbtn q-res" ${resLoading ? 'disabled' : ''} onclick="fetchLiveResultForRace('${esc(raceKey)}')">${resLoading ? '⏳...' : (hasRes ? '🏁 結果済' : '🏁 結果')}</button>`;
+    }
+
+    function buildRaceActionBar(raceKey) {
+      const loading = fetchingOddsSet.has(raceKey);
+      const resLoading = fetchingResultSet.has(raceKey);
+      const hasRes = Boolean(raceResultStore && raceResultStore[raceKey]);
+      return `
+        <div class="rc-actions">
+          <button type="button" class="rc-act-btn rc-act-odds" ${loading ? 'disabled' : ''} onclick="fetchLiveOddsForRace('${esc(raceKey)}')">${loading ? '⏳ 取得中...' : '📡 オッズ・ワイド'}</button>
+          <button type="button" class="rc-act-btn rc-act-res ${hasRes ? 'done' : ''}" ${resLoading ? 'disabled' : ''} onclick="fetchLiveResultForRace('${esc(raceKey)}')">${resLoading ? '⏳...' : (hasRes ? '🏁 結果済' : '🏁 結果')}</button>
+          <button type="button" class="rc-act-btn rc-act-bet" onclick="openProBuilder('${esc(raceKey)}', null, false)">📝 馬券を組む</button>
+        </div>`;
     }
 
     function buildAiCard(aiRace, gemRace, raceKey) {
@@ -5153,37 +5311,47 @@
         ? `<button type="button" class="expand-btn" data-rest="${restCount}" data-total="${sorted.length}" data-unit="頭" onclick="toggleExtraRows('${esc(expandKey)}', this)">${isExpanded ? `▲ ${DEFAULT_SHOW_COUNT + 1}頭目以降を折りたたむ` : `▼ 残り ${restCount} 頭を表示（全${sorted.length}頭）`}</button>`
         : '';
 
+      const liveObj = liveOddsStore && liveOddsStore[raceKey];
+      const liveTm = liveObj && liveObj.officialDatetime ? liveObj.officialDatetime.slice(11, 16) : '';
       return `
-        <div class="card">
-          <h2>
-            <span>① AI数値(v13)：${esc(aiRace.shortKey)} ${esc(aiRace.raceName)}${aiRace.postTime ? ` <span class="post-time-pill">🕐 ${esc(String(aiRace.postTime).slice(0,5))}</span>` : ""}</span>
-            <span style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
-              ${aiRankBadgeHtml(getAiConfRank(aiRace))}
+        <div class="card rc-card">
+          <div class="rc-head">
+            <div class="rc-head-top">
+              <div class="rc-title">${esc(aiRace.shortKey)} ${esc(aiRace.raceName)}</div>
+              <div class="rc-badges">
+                ${aiRankBadgeHtml(getAiConfRank(aiRace))}
+                ${hasM3 ? '<span class="tag tag-purple" style="margin:0;">M3</span>' : ''}
+              </div>
+            </div>
+            <div class="rc-meta">
+              <span>${esc(aiRace.surface)}${aiRace.distance}m</span>
+              ${aiRace.postTime ? `<span class="rc-time-pill">🕐 ${esc(String(aiRace.postTime).slice(0,5))}</span>` : ''}
               ${weatherBadgeHtml(aiRace.weather)}
               ${babaBadgeHtml(aiRace.babaOfficial)}
-              ${hasM3 ? '<span class="tag tag-purple">M3</span>' : ''}
-              <span class="tag tag-gray">${esc(aiRace.surface)}${aiRace.distance}m</span>
-              ${buildLiveOddsBtn(raceKey)}
-            </span>
-          </h2>
-          ${buildJraBabaBar(aiRace)}
-          ${buildBabaSwitchBar(aiRace, raceKey)}
-          ${buildRaceMyBetSyncBar(raceKey)}
-          ${buildWidePlanBanner(aiRace)}
-                    <div class="ai-sort-bar">
-            <span class="ai-sort-lbl">並び順:</span>
-            <button type="button" class="ai-sort-pill ${aiSortMode === 'ability' ? 'on' : ''}" onclick="setAiTableSort('${esc(sortKey)}','ability')">能力順(M3/AI)</button>
-            <button type="button" class="ai-sort-pill ${aiSortMode === 'ev' ? 'on-ev' : ''}" onclick="setAiTableSort('${esc(sortKey)}','ev')">期待値順(EV)</button>
-            <span class="ai-sort-hint">EV≧0.85強調 / AI+は市場差</span>
+              ${liveObj ? `<span class="rc-live-pill">📡 ${esc(liveTm || 'LIVE')}</span>` : ''}
+            </div>
+            ${buildRaceActionBar(raceKey)}
           </div>
-          <div class="tbl-wrap">
-            <table>
-              <thead><tr><th>AI順 / 馬番・馬・調教</th><th>3着内</th><th>1着率</th><th>市場</th><th>人気/倍</th><th>ログ</th></tr></thead>
-              <tbody>${rows}</tbody>
-            </table>
+          <div class="rc-body">
+            ${buildJraBabaBar(aiRace)}
+            ${buildBabaSwitchBar(aiRace, raceKey)}
+            ${buildRaceMyBetSyncBar(raceKey)}
+            ${buildWidePlanBanner(aiRace)}
+            <div class="ai-sort-bar">
+              <span class="ai-sort-lbl">並び順:</span>
+              <button type="button" class="ai-sort-pill ${aiSortMode === 'ability' ? 'on' : ''}" onclick="setAiTableSort('${esc(sortKey)}','ability')">能力順(M3/AI)</button>
+              <button type="button" class="ai-sort-pill ${aiSortMode === 'ev' ? 'on-ev' : ''}" onclick="setAiTableSort('${esc(sortKey)}','ev')">期待値順(EV)</button>
+              <span class="ai-sort-hint">EV≧0.85強調 / AI+は市場差</span>
+            </div>
+            <div class="tbl-wrap">
+              <table>
+                <thead><tr><th>AI順 / 馬番・馬・調教</th><th>3着内</th><th>1着率</th><th>市場</th><th>人気/倍</th><th>ログ</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+            ${expandBtnHtml}
+            ${buildWideEvPanel(aiRace, gemRace, raceKey, 'ai')}
           </div>
-          ${expandBtnHtml}
-          ${buildWideEvPanel(aiRace, gemRace, raceKey, 'ai')}
         </div>
       `;
     }
@@ -5341,19 +5509,31 @@
         ? `<button type="button" class="expand-btn" data-rest="${restCount}" data-total="${sorted.length}" data-unit="頭" onclick="toggleExtraRows('${esc(expandKey)}', this)">${isExpanded ? `▲ ${DEFAULT_SHOW_COUNT + 1}頭目以降を折りたたむ` : `▼ 残り ${restCount} 頭を表示（全${sorted.length}頭）`}</button>`
         : '';
 
+      const liveObjC = liveOddsStore && liveOddsStore[raceKey];
+      const liveTmC = liveObjC && liveObjC.officialDatetime ? liveObjC.officialDatetime.slice(11, 16) : '';
       return `
-        <div class="card">
-          <h2>
-            <span>③ 掛け合わせ：${esc(aiRace.shortKey)}</span>
-            <span style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
-              ${aiRankBadgeHtml(getAiConfRank(aiRace))}
+        <div class="card rc-card">
+          <div class="rc-head">
+            <div class="rc-head-top">
+              <div class="rc-title">③ 掛け合わせ：${esc(aiRace.shortKey)} ${esc(aiRace.raceName || '')}</div>
+              <div class="rc-badges">
+                ${aiRankBadgeHtml(getAiConfRank(aiRace))}
+                <span class="rank-badge rank-${esc(gemRace.rank)}">Gem:${esc(gemRace.rank)}</span>
+              </div>
+            </div>
+            <div class="rc-meta">
+              <span>${esc(aiRace.surface || '')}${aiRace.distance || ''}m</span>
+              ${aiRace.postTime ? `<span class="rc-time-pill">🕐 ${esc(String(aiRace.postTime).slice(0,5))}</span>` : ''}
               ${weatherBadgeHtml(aiRace.weather)}
-              <span class="rank-badge rank-${esc(gemRace.rank)}">Gem:${esc(gemRace.rank)}｜${esc(gemRace.policy || '-')}</span>
-              ${buildLiveOddsBtn(raceKey)}
-            </span>
-          </h2>
+              ${babaBadgeHtml(aiRace.babaOfficial)}
+              ${liveObjC ? `<span class="rc-live-pill">📡 ${esc(liveTmC || 'LIVE')}</span>` : ''}
+            </div>
+            ${buildRaceActionBar(raceKey)}
+          </div>
+          <div class="rc-body">
           ${buildJraBabaBar(aiRace)}
           ${buildBabaSwitchBar(aiRace, raceKey)}
+          ${buildRaceMyBetSyncBar(raceKey)}
           ${banners}
           ${buildWidePlanBanner(aiRace)}
           <div class="summary-grid">
@@ -5378,6 +5558,7 @@
           </div>
           ${expandBtnHtml}
           ${buildWideEvPanel(aiRace, gemRace, raceKey, 'combo')}
+          </div>
         </div>
       `;
     }
