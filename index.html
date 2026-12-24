@@ -614,6 +614,205 @@
     .qr-tk-hit { background: #10b981; color: #fff; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
     .qr-tk-miss { background: #fff; color: #64748b; border: 1px solid #cbd5e1; padding: 1px 5px; border-radius: 4px; }
 
+  
+    /* === v13.5 フルスクリーン馬券ビルダー & ヒーローカード & 3タブ統合 === */
+    .bnav-cnt-badge {
+      position: absolute; top: 3px; right: calc(50% - 22px);
+      min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
+      background: #059669; color: #fff; font-size: 9.5px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .aist-sub-bar {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+      background: #e2e8f0; padding: 3px; border-radius: 10px; margin-bottom: 10px;
+    }
+    .aist-sub-btn {
+      border: none; background: transparent; color: #475569;
+      font-size: 12px; font-weight: 800; padding: 7px 6px; border-radius: 8px;
+      cursor: pointer; transition: all 0.14s;
+    }
+    .aist-sub-btn.active {
+      background: #fff; color: #0f172a; box-shadow: 0 1px 2px rgba(15,23,42,0.12);
+    }
+    .wallet-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+      color: #fff; border-radius: 14px; padding: 13px 14px; margin-bottom: 10px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+    }
+    .wh-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; color: #cbd5e1; font-weight: 700; }
+    .wh-roi { background: rgba(16, 185, 129, 0.22); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; }
+    .wh-pnl { font-size: 27px; font-weight: 800; margin: 5px 0 9px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .wh-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,0.14); }
+    .wh-lbl { font-size: 9.5px; color: #94a3b8; }
+    .wh-val { font-size: 13px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .mb-hero-btn {
+      width: 100%; border: none; border-radius: 11px; padding: 12px;
+      background: #2563eb; color: #fff; font-size: 13.5px; font-weight: 800;
+      cursor: pointer; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28);
+    }
+    .mb-hero-btn:active { transform: scale(0.98); }
+    .sync-bet-bar {
+      background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46;
+      border-radius: 8px; padding: 6px 9px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11.5px; font-weight: 800; cursor: pointer;
+    }
+
+    /* フルスクリーン馬券ビルダー (100dvh 全面表示) */
+    .pb-overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      background: #f1f5f9; display: flex; flex-direction: column;
+      height: 100dvh; max-height: 100dvh; width: 100%; overflow: hidden;
+    }
+    .pb-head {
+      background: #0f172a; color: #fff;
+      padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      flex-shrink: 0;
+    }
+    .pb-head-title { font-size: 14px; font-weight: 800; line-height: 1.2; }
+    .pb-head-sub { font-size: 10.5px; color: #94a3b8; margin-top: 2px; }
+    .pb-close-btn {
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+      border-radius: 8px; padding: 6px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+    }
+    .pb-ctrl {
+      background: #fff; padding: 8px 10px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0;
+    }
+    .pb-bt-row {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 7px;
+    }
+    .pb-bt-pill {
+      border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
+      border-radius: 8px; padding: 6px 2px; font-size: 11px; font-weight: 800;
+      cursor: pointer; text-align: center; white-space: nowrap;
+    }
+    .pb-bt-pill.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .pb-row2 { display: flex; gap: 5px; align-items: center; }
+    .pb-seg {
+      display: grid; background: #e2e8f0; padding: 2px; border-radius: 9px; gap: 2px;
+    }
+    .pb-seg-3 { grid-template-columns: repeat(3, 1fr); }
+    .pb-seg-2 { grid-template-columns: repeat(2, 1fr); }
+    .pb-seg-btn {
+      border: none; background: transparent; color: #475569;
+      font-size: 11px; font-weight: 800; padding: 6px 3px; border-radius: 7px;
+      cursor: pointer; white-space: nowrap;
+    }
+    .pb-seg-btn.active { background: #fff; color: #0f172a; box-shadow: 0 1px 2px rgba(15,23,42,0.12); }
+    .pb-sort-seg { display: flex; background: #e2e8f0; padding: 2px; border-radius: 8px; flex-shrink: 0; }
+    .pb-sort-btn {
+      border: none; background: transparent; color: #475569;
+      font-size: 10.5px; font-weight: 800; padding: 5px 7px; border-radius: 6px; cursor: pointer;
+    }
+    .pb-sort-btn.active { background: #0f172a; color: #fff; }
+    .pb-nagashi-box {
+      margin-top: 7px; background: #eef2ff; border: 1px solid #c7d2fe;
+      border-radius: 9px; padding: 7px 8px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .pb-nagashi-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .pb-fpill {
+      border: 1px solid #cbd5e1; background: #fff; color: #475569;
+      border-radius: 7px; padding: 4px 8px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .pb-fpill.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .pb-sw-wrap { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .pb-sw-track { width: 38px; height: 22px; border-radius: 999px; background: #cbd5e1; position: relative; transition: background 0.16s; }
+    .pb-sw-track.on { background: #4f46e5; }
+    .pb-sw-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; position: absolute; top: 2px; left: 2px; transition: transform 0.16s; }
+    .pb-sw-track.on .pb-sw-thumb { transform: translateX(16px); }
+    .pb-colhead {
+      background: #f1f5f9; border-bottom: 1px solid #e2e8f0;
+      padding: 5px 10px; font-size: 10px; font-weight: 800; color: #64748b;
+      display: flex; align-items: center; flex-shrink: 0;
+    }
+    .pb-list { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #fff; }
+    .pb-hrow {
+      display: flex; align-items: center; padding: 7px 10px; border-bottom: 1px solid #f1f5f9;
+    }
+    .pb-chk {
+      width: 34px; height: 30px; border-radius: 8px; border: 1.5px solid #cbd5e1;
+      background: #f8fafc; color: #94a3b8; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .pb-chk.on { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .pb-rad {
+      width: 34px; height: 30px; border-radius: 999px; border: 1.5px solid #cbd5e1;
+      background: #f8fafc; color: #94a3b8; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .pb-rad.on { background: #059669; border-color: #059669; color: #fff; }
+    .pb-cart-strip {
+      background: #eef2ff; border-top: 1px solid #c7d2fe; padding: 6px 10px; flex-shrink: 0;
+    }
+    .pb-cart-chips { display: flex; gap: 5px; overflow-x: auto; margin-top: 4px; padding-bottom: 1px; }
+    .pb-cart-chip {
+      display: inline-flex; align-items: center; gap: 4px; background: #fff;
+      border: 1px solid #a5b4fc; color: #1e1b4b; border-radius: 999px;
+      padding: 3px 8px; font-size: 10.5px; font-weight: 800; white-space: nowrap; flex-shrink: 0;
+    }
+    .pb-cart-chip button {
+      border: none; background: #e0e7ff; color: #4338ca; border-radius: 50%;
+      width: 16px; height: 16px; font-size: 10px; font-weight: 800; line-height: 1; cursor: pointer; padding: 0;
+    }
+    .pb-foot {
+      background: #0f172a; color: #fff;
+      padding: 8px 10px max(12px, env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 7px; flex-shrink: 0;
+    }
+    .pb-foot-info {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      font-size: 11px; color: #cbd5e1; font-weight: 700;
+    }
+    .pb-foot-btns { display: grid; grid-template-columns: 1fr 1.25fr; gap: 7px; }
+    .pb-btn-add {
+      border: 1px solid #475569; background: #1e293b; color: #fff;
+      border-radius: 10px; padding: 11px 6px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .pb-btn-next {
+      border: none; background: #2563eb; color: #fff;
+      border-radius: 10px; padding: 11px 6px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+
+    /* Step 2: ブロック別展開＆個別資金配分 */
+    .pb-s2-top {
+      background: #fff; border-bottom: 1px solid #e2e8f0; padding: 8px 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .pb-blk-card {
+      background: #fff; border: 1.5px solid #cbd5e1; border-radius: 12px;
+      margin-bottom: 10px; overflow: hidden; box-shadow: 0 2px 5px rgba(15,23,42,0.05);
+    }
+    .pb-blk-card.expanded { border-color: #6366f1; }
+    .pb-blk-head {
+      background: #f8fafc; border-bottom: 1px solid #e2e8f0;
+      padding: 8px 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;
+    }
+    .pb-blk-card.expanded .pb-blk-head { background: #eef2ff; border-bottom-color: #c7d2fe; }
+    .pb-blk-body { padding: 9px 10px; }
+    .pb-blk-expand-btn {
+      width: 100%; border: none; border-radius: 9px; padding: 9px; margin-top: 7px;
+      background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%); color: #fff;
+      font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .pb-blk-expand-btn.recalc { background: #1e293b; }
+    .pb-alloc-band {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+      background: #0f172a; color: #fff; border-radius: 9px;
+      padding: 6px 4px; text-align: center; margin-top: 7px;
+    }
+    .pb-tk-row {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+      padding: 6px 8px; margin-top: 5px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .pb-step-btn {
+      width: 28px; height: 28px; border-radius: 7px; border: 1px solid #cbd5e1;
+      background: #fff; color: #0f172a; font-size: 14px; font-weight: 800; cursor: pointer;
+    }
+    .pb-gami-tag {
+      background: #fef3c7; color: #b45309; font-size: 9.5px; font-weight: 800;
+      padding: 1px 5px; border-radius: 4px; margin-left: 4px;
+    }
+
   </style>
 </head>
 <body>
@@ -632,6 +831,10 @@
   <div class="container">
     <!-- ========== 1.5 結果一覧タブ（パッと見＋詳細展開） ========== -->
     <div id="tab-quickres" class="hidden">
+      <div class="aist-sub-bar">
+        <button type="button" class="aist-sub-btn active" onclick="setAiResultSub('races')">🏁 レース別結果</button>
+        <button type="button" class="aist-sub-btn" onclick="setAiResultSub('summary')">📊 確度別サマリー</button>
+      </div>
       <div class="card ctrl-card-compact">
         <div class="qr-head-row">
           <div>
@@ -842,6 +1045,10 @@
     </div>
     <!-- ========== 2. AI収支タブ（グロス・信頼度別・的中/配当別） ========== -->
     <div id="tab-aistats" class="hidden">
+      <div class="aist-sub-bar">
+        <button type="button" class="aist-sub-btn" onclick="setAiResultSub('races')">🏁 レース別結果</button>
+        <button type="button" class="aist-sub-btn active" onclick="setAiResultSub('summary')">📊 確度別サマリー</button>
+      </div>
       <div class="card">
         <h2>
           <span>📊 AI買い目 収支サマリー</span>
@@ -859,19 +1066,23 @@
 
     <!-- ========== 3. 実馬券タブ（アレンジ買い目・自動採点・実収支） ========== -->
     <div id="tab-mybets" class="hidden">
+      <div id="mbHeroArea"></div>
+      <div class="aist-scope-bar" style="margin-bottom:8px;">
+        <button id="mbScopeDay" class="aist-scope-btn active" onclick="setMyBetsScope('day')">選択日のみ</button>
+        <button id="mbScopeAll" class="aist-scope-btn" onclick="setMyBetsScope('all')">全期間通算</button>
+        <button type="button" class="qbtn q-res" style="padding:7px 10px;" onclick="fetchAllResultsForSelectedDate()">🏁 結果一括</button>
+      </div>
+      <div id="mbKpiArea" class="hidden"></div>
+      <button type="button" class="mb-hero-btn" onclick="openProBuilder(null, null, true)">＋ 馬券を組む（単勝〜3連単マルチ・ブロック別配分）</button>
+
       <div class="card">
-        <h2>
-          <span>🎫 実馬券 収支サマリー</span>
-          <button class="qbtn q-res" onclick="fetchAllResultsForSelectedDate()">🏁 結果一括</button>
-        </h2>
-        <div class="aist-scope-bar">
-          <button id="mbScopeDay" class="aist-scope-btn active" onclick="setMyBetsScope('day')">選択日のみ</button>
-          <button id="mbScopeAll" class="aist-scope-btn" onclick="setMyBetsScope('all')">全期間通算</button>
-        </div>
-        <div id="mbKpiArea"></div>
+        <h2><span>📋 購入済み実馬券一覧</span></h2>
+        <div id="mbListArea"></div>
       </div>
 
-      <div class="card" id="mbEditorCard">
+      <details id="mbLegacyDetails" class="card" style="padding:10px 12px;">
+        <summary style="font-size:12.5px;font-weight:800;color:#475569;cursor:pointer;">🔧 既存馬券の個別編集・その他券種の手動入力</summary>
+        <div id="mbEditorCard" style="margin-top:10px;">
         <h2>
           <span id="mbEditorTitle">📝 実馬券を記録・アレンジ編集</span>
           <button type="button" class="qbtn" onclick="resetMyBetForm()">クリア</button>
@@ -939,12 +1150,8 @@
           <input id="mbManualPayout" type="number" inputmode="numeric" placeholder="空欄なら自動採点">
         </div>
         <div id="mbFormTotal" class="helper" style="margin-top:6px;font-weight:700;">合計: 0点 / 0円</div>
-      </div>
-
-      <div class="card">
-        <h2><span>📋 購入済み実馬券一覧</span></h2>
-        <div id="mbListArea"></div>
-      </div>
+        </div>
+      </details>
     </div>
   </div>
 
@@ -953,16 +1160,81 @@
     <div class="bnav-item active" data-tab="predict" onclick="switchTab('predict', this)">
       <span class="bnav-ico">🏇</span><span>予想</span>
     </div>
-    <div class="bnav-item" data-tab="quickres" onclick="switchTab('quickres', this)">
-      <span class="bnav-ico">🏁</span><span>結果</span>
-    </div>
     <div class="bnav-item" data-tab="aistats" onclick="switchTab('aistats', this)">
-      <span class="bnav-ico">📊</span><span>AI収支</span>
+      <span class="bnav-ico">📊</span><span>AI結果・収支</span>
     </div>
     <div class="bnav-item" data-tab="mybets" onclick="switchTab('mybets', this)">
       <span class="bnav-ico">🎫</span><span>実馬券</span>
+      <span id="navMyBetBadge" class="bnav-cnt-badge hidden">0</span>
     </div>
   </nav>
+
+  <!-- フルスクリーン馬券ビルダー（デフォルト＝単勝 / マルチ / ブロック別展開＆資金配分） -->
+  <div id="proBuilderOverlay" class="pb-overlay hidden">
+    <div class="pb-head">
+      <div style="min-width:0;flex:1;">
+        <div id="pbTitleWrap" class="pb-head-title"></div>
+        <div id="pbSub" class="pb-head-sub"></div>
+      </div>
+      <button type="button" class="pb-close-btn" onclick="closeProBuilder()">閉じる</button>
+    </div>
+
+    <!-- Step 1: 馬番選択（勝手に展開しない・連続追加＆資金入力分離） -->
+    <div id="pbStep1" style="flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;">
+      <div class="pb-ctrl">
+        <div class="pb-bt-row" id="pbBetTypes"></div>
+        <div class="pb-row2">
+          <div class="pb-seg pb-seg-3" style="flex:1;" id="pbMethods"></div>
+          <div class="pb-sort-seg">
+            <button type="button" id="pbs-num" class="pb-sort-btn active" onclick="setPbSort('num')">馬番</button>
+            <button type="button" id="pbs-pop" class="pb-sort-btn" onclick="setPbSort('pop')">人気</button>
+            <button type="button" id="pbs-ai" class="pb-sort-btn" onclick="setPbSort('ai')">AI</button>
+          </div>
+        </div>
+        <div id="pbNagashiBox" class="pb-nagashi-box hidden"></div>
+      </div>
+
+      <div class="pb-colhead" id="pbColHead"></div>
+      <div class="pb-list" id="pbHorseList"></div>
+
+      <!-- カート帯 -->
+      <div id="pbCartStrip" class="pb-cart-strip hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:800;color:#312e81;">
+          <span id="pbCartLabel">カート内: 0ブロック / 0点</span>
+          <button type="button" onclick="clearPbCart()" style="border:none;background:transparent;color:#6366f1;font-size:10.5px;font-weight:800;cursor:pointer;">カート空にする</button>
+        </div>
+        <div id="pbCartChips" class="pb-cart-chips"></div>
+      </div>
+
+      <!-- 下部2ボタン分離バー -->
+      <div class="pb-foot">
+        <div class="pb-foot-info">
+          <span id="pbSelSummary" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">現在選択: 単勝 0点</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <span id="pbMultiNote" class="hidden" style="font-size:10px;color:#a5b4fc;font-weight:800;">🔄マルチ</span>
+            <button type="button" class="pb-close-btn" style="padding:3px 7px;font-size:10px;" onclick="clearPbSel()">選択クリア</button>
+          </div>
+        </div>
+        <div class="pb-foot-btns">
+          <button type="button" class="pb-btn-add" onclick="pbAddToCart()">＋ 追加（続ける）</button>
+          <button type="button" id="pbNextBtn" class="pb-btn-next" onclick="pbGoStep2()">💰 資金入力・展開 (0件)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: ブロック別展開＆個別資金配分 -->
+    <div id="pbStep2" class="hidden" style="flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;">
+      <div class="pb-s2-top">
+        <span id="pbStep2Summary" style="font-size:11.5px;font-weight:800;color:#0f172a;">0ブロック</span>
+        <button type="button" class="qbtn q-jiku" style="padding:5px 9px;font-size:11px;" onclick="pbBackStep1()">＋ 別ブロック追加</button>
+      </div>
+      <div id="pbBlockList" style="flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:9px 10px;"></div>
+      <div style="background:#fff;border-top:1px solid #e2e8f0;padding:9px 10px max(12px, env(safe-area-inset-bottom));display:flex;gap:7px;flex-shrink:0;">
+        <button type="button" class="pb-fpill" style="padding:10px 12px;" onclick="pbBackStep1()">← 買い目追加へ</button>
+        <button type="button" id="pbRegBtn" class="qbtn" style="flex:1;padding:11px;font-size:12.5px;background:#059669;color:#fff;border-radius:10px;" onclick="pbSaveAllBlocks()">🎫 展開済みを実馬券に登録</button>
+      </div>
+    </div>
+  </div>
   <span id="pendingBadge" class="badge hidden">0</span>
 
   <!-- GAS接続設定モーダル（端末内localStorageにのみ保存） -->
@@ -1892,13 +2164,12 @@
       return `
         <div class="bet-card">
           <div class="mb-copy-bar">
-            <span class="mb-copy-lbl">📝実馬券へ:</span>
-            <button type="button" class="mb-copy-btn" onclick="copyAiBetToMyBets('${esc(raceKey)}','w_hit')">🎯W</button>
-            <button type="button" class="mb-copy-btn" onclick="copyAiBetToMyBets('${esc(raceKey)}','t_hit')">🎯3複</button>
-            <button type="button" class="mb-copy-btn" onclick="copyAiBetToMyBets('${esc(raceKey)}','w_pay')">💎W</button>
-            <button type="button" class="mb-copy-btn" onclick="copyAiBetToMyBets('${esc(raceKey)}','t_pay')">💎3複</button>
-            <button type="button" class="mb-copy-btn" onclick="copyAiBetToMyBets('${esc(raceKey)}','win_ev')">🔥EV</button>
-            <button type="button" class="mb-copy-btn" onclick="copyAiBetToMyBets('${esc(raceKey)}','free')">自由</button>
+            <button type="button" class="mb-copy-btn" style="background:#059669;color:#fff;border-color:#059669;" onclick="openProBuilder('${esc(raceKey)}', null, false)">📝 馬券を組む</button>
+            <button type="button" class="mb-copy-btn" onclick="openProBuilderFromAi('${esc(raceKey)}','w_hit')">＋🎯W</button>
+            <button type="button" class="mb-copy-btn" onclick="openProBuilderFromAi('${esc(raceKey)}','t_hit')">＋🎯3複</button>
+            <button type="button" class="mb-copy-btn" onclick="openProBuilderFromAi('${esc(raceKey)}','w_pay')">＋💎W</button>
+            <button type="button" class="mb-copy-btn" onclick="openProBuilderFromAi('${esc(raceKey)}','t_pay')">＋💎3複</button>
+            <button type="button" class="mb-copy-btn" onclick="openProBuilderFromAi('${esc(raceKey)}','win_ev')">＋🔥EV</button>
           </div>
           <div class="bet-card-head">
             <div class="bet-tabs">
@@ -2753,7 +3024,11 @@
       document.getElementById('mbTicketRows').innerHTML = '';
       (b.tickets || []).forEach((t) => addMyBetTicketRow(t.combo, t.stake));
       onMyBetTypeChange();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const leg = document.getElementById('mbLegacyDetails');
+      if (leg) {
+        leg.open = true;
+        leg.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
 
     async function saveMyBetFromForm() {
@@ -2906,15 +3181,33 @@
       }).join('');
 
       const netDiff = totalPay - settledCost;
-      const roiStr = settledCost > 0 ? `${(totalPay / settledCost * 100).toFixed(1)}%` : '-';
-      kpiEl.innerHTML = `
-        <div class="aist-kpi-grid">
-          <div class="aist-kpi"><div class="k-lbl">投資 (${filtered.length}件)</div><div class="k-val">${totalCost.toLocaleString()}円</div></div>
-          <div class="aist-kpi"><div class="k-lbl">確定収支</div><div class="k-val ${netDiff >= 0 ? 'aist-plus' : 'aist-minus'}">${netDiff >= 0 ? '+' : ''}${netDiff.toLocaleString()}円</div></div>
-          <div class="aist-kpi"><div class="k-lbl">ROI (${hitCnt}/${settledCnt})</div><div class="k-val ${totalPay >= settledCost ? 'aist-plus' : 'aist-minus'}">${roiStr}</div></div>
-        </div>`;
+      const roiStr = settledCost > 0 ? `${(totalPay / settledCost * 100).toFixed(1)}%` : '0.0%';
+      const fmtY = (v, plus = false) => {
+        const a = Math.abs(Math.round(v)).toLocaleString();
+        if (v < 0) return `-¥${a}`;
+        if (v > 0 && plus) return `+¥${a}`;
+        return `¥${a}`;
+      };
+      const heroEl = document.getElementById('mbHeroArea');
+      if (heroEl) {
+        const scopeLbl = myBetsScope === 'all' ? '全期間通算 実収支' : `本日の実収支 (${curDate || '最新'})`;
+        heroEl.innerHTML = `
+          <div class="wallet-hero">
+            <div class="wh-top">
+              <span>${esc(scopeLbl)}</span>
+              <span class="wh-roi">回収率 ${roiStr}</span>
+            </div>
+            <div class="wh-pnl" style="color:${netDiff >= 0 ? '#34d399' : '#f87171'};">${fmtY(netDiff, true)}</div>
+            <div class="wh-grid">
+              <div><div class="wh-lbl">総投資額 (${filtered.length}件)</div><div class="wh-val">${fmtY(totalCost)}</div></div>
+              <div><div class="wh-lbl">確定払戻</div><div class="wh-val" style="color:#34d399;">${fmtY(totalPay)}</div></div>
+              <div><div class="wh-lbl">的中 (確定)</div><div class="wh-val">${hitCnt}/${settledCnt}件</div></div>
+            </div>
+          </div>`;
+      }
+      updateMyBetNavBadge();
 
-      listEl.innerHTML = cardsHtml || `<div class="helper">まだ実馬券の記録がありません。予想タブの買い目カード上部「📝実馬券へ」ボタンからワンタップでコピーできます。</div>`;
+      listEl.innerHTML = cardsHtml || `<div class="helper">まだ実馬券の記録がありません。上の「＋ 馬券を組む」または予想タブの「📝 馬券を組む」から登録できます。</div>`;
     }
 
     let qrSelectedPlace = 'ALL';
@@ -3085,7 +3378,7 @@
           ];
           const detRows = rowsDef.filter(([, d]) => d.cost > 0).map(([lbl, d]) => {
             const diff = d.ret - d.cost;
-            const diffStr = `${diff >= 0 ? '+' : ''}¥${diff.toLocaleString()}`;
+            const diffStr = `${diff < 0 ? '-' : (diff > 0 ? '+' : '')}¥${Math.abs(diff).toLocaleString()}`;
             const diffCls = diff > 0 ? 'qr-pos' : (diff < 0 ? 'qr-neg' : '');
             const tixStr = d.items.map((it) =>
               it.pay > 0
@@ -3130,7 +3423,7 @@
 
       metaEl.textContent = `${curDate || '最新日'} ｜ 確定 ${sum.settled} / ${entries.length}R ｜ 的中 ${sum.anyHit}R`;
 
-      const fmtDiff = (d) => `${d >= 0 ? '+' : ''}¥${d.toLocaleString()}`;
+      const fmtDiff = (d) => `${d < 0 ? '-' : (d > 0 ? '+' : '')}¥${Math.abs(d).toLocaleString()}`;
       const mkKpi = (ttl, s) => {
         const diff = s.ret - s.cost;
         const cls = s.cost > 0 ? (diff >= 0 ? 'qr-pos' : 'qr-neg') : '';
@@ -3149,17 +3442,41 @@
         : `<div class="card"><div class="helper">条件に一致するレースがありません。</div></div>`;
     }
 
-    function switchTab(name, el) {
+    let aiResultSubMode = 'races';
+
+    function setAiResultSub(sub) {
+      aiResultSubMode = sub;
+      const showTab = sub === 'summary' ? 'aistats' : 'quickres';
       ['predict', 'quickres', 'aistats', 'mybets', 'record', 'result', 'stats'].forEach((n) => {
         const node = document.getElementById('tab-' + n);
-        if (node) node.classList.toggle('hidden', n !== name);
+        if (node) node.classList.toggle('hidden', n !== showTab);
       });
-      document.querySelectorAll('.bnav-item').forEach((t) => t.classList.remove('active'));
-      if (el) el.classList.add('active');
+      document.querySelectorAll('.bnav-item').forEach((t) => {
+        t.classList.toggle('active', t.dataset.tab === 'aistats');
+      });
+      if (sub === 'summary') renderAiStatsTab();
+      else renderQuickResTab();
+    }
+
+    function switchTab(name, el) {
+      let targetPanel = name;
+      let navKey = name;
+      if (name === 'aistats' || name === 'quickres') {
+        if (name === 'quickres') aiResultSubMode = 'races';
+        targetPanel = aiResultSubMode === 'summary' ? 'aistats' : 'quickres';
+        navKey = 'aistats';
+      }
+      ['predict', 'quickres', 'aistats', 'mybets', 'record', 'result', 'stats'].forEach((n) => {
+        const node = document.getElementById('tab-' + n);
+        if (node) node.classList.toggle('hidden', n !== targetPanel);
+      });
+      document.querySelectorAll('.bnav-item').forEach((t) => {
+        t.classList.toggle('active', el ? (t === el) : (t.dataset.tab === navKey));
+      });
       window.scrollTo({ top: 0, behavior: 'instant' });
-      if (name === 'quickres') renderQuickResTab();
-      if (name === 'aistats') renderAiStatsTab();
-      if (name === 'mybets') {
+      if (targetPanel === 'quickres') renderQuickResTab();
+      if (targetPanel === 'aistats') renderAiStatsTab();
+      if (targetPanel === 'mybets') {
         populateMyBetRaceSelect(document.getElementById('mbRaceSelect') && document.getElementById('mbRaceSelect').value);
         if (document.querySelectorAll('#mbTicketRows .mb-tk-row').length === 0) addMyBetTicketRow('', 100);
         renderMyBetBuilder();
@@ -4849,6 +5166,7 @@
           </h2>
           ${buildJraBabaBar(aiRace)}
           ${buildBabaSwitchBar(aiRace, raceKey)}
+          ${buildRaceMyBetSyncBar(raceKey)}
           ${buildWidePlanBanner(aiRace)}
                     <div class="ai-sort-bar">
             <span class="ai-sort-lbl">並び順:</span>
@@ -5191,6 +5509,7 @@
       loadTbState();
       loadRaceResultsLocal();
       loadMyBetsLocal();
+      updateMyBetNavBadge();
       if (!getGasUrl() || !getApiToken()) {
         document.getElementById('syncStatus').textContent = '初回設定が必要です';
         openConfigModal();
@@ -5202,6 +5521,762 @@
         if (document.visibilityState === 'visible') loadPredictions(false);
       }, 600000);
     };
+  
+    // =========================================================================
+    // v13.5 フルスクリーン馬券ビルダー（デフォルト＝単勝 / マルチ / ブロック別展開＆配分）
+    // =========================================================================
+    const PB_BET_TYPES = [
+      { key: 'win', label: '単勝' },
+      { key: 'place', label: '複勝' },
+      { key: 'wide', label: 'ワイド' },
+      { key: 'umaren', label: '馬連' },
+      { key: 'exacta', label: '馬単' },
+      { key: 'trio', label: '3連複' },
+      { key: 'trifecta', label: '3連単' },
+    ];
+    const pbLabelOf = (bt) => (PB_BET_TYPES.find((x) => x.key === bt) || { label: bt }).label;
+    const pbIsSingle = (bt) => bt === 'win' || bt === 'place';
+    const pbIsPair = (bt) => bt === 'wide' || bt === 'umaren' || bt === 'exacta';
+    const pbIsTriple = (bt) => bt === 'trio' || bt === 'trifecta';
+    const pbIsOrdered = (bt) => bt === 'exacta' || bt === 'trifecta';
+
+    const pb = {
+      step: 1,
+      allowRaceChange: false,
+      raceKey: '',
+      betType: 'win',
+      method: 'formation',
+      sort: 'num',
+      axisCount: 1,
+      umatanPos: '1st',
+      trifectaPos: '1st',
+      multi: false,
+      f1: new Set(), f2: new Set(), f3: new Set(), box: new Set(),
+      axis1: null, axis2: null, opp: new Set(),
+      cart: [],
+      blocks: [],
+    };
+
+    function pbFmtYen(n, withPlus = false) {
+      const a = Math.abs(Math.round(Number(n || 0))).toLocaleString();
+      if (n < 0) return `-¥${a}`;
+      if (n > 0 && withPlus) return `+¥${a}`;
+      return `¥${a}`;
+    }
+
+    function updateMyBetNavBadge() {
+      const badge = document.getElementById('navMyBetBadge');
+      if (!badge) return;
+      const curDate = selectedDate || (document.getElementById('dateSelect') && document.getElementById('dateSelect').value) || '';
+      const cnt = (myBetsStore || []).filter((b) => !curDate || b.date === curDate).length;
+      badge.textContent = cnt;
+      badge.classList.toggle('hidden', cnt === 0);
+    }
+
+    function buildRaceMyBetSyncBar(raceKey) {
+      const list = (myBetsStore || []).filter((b) => b.raceKey === raceKey);
+      if (!list.length) return '';
+      const cost = list.reduce((s, b) => s + (b.tickets || []).reduce((a, t) => a + Number(t.stake || 0), 0), 0);
+      return `<div class="sync-bet-bar" onclick="switchTab('mybets', null)">
+        <span>🎫 実馬券 登録済: ${list.length}件 / ${pbFmtYen(cost)}</span>
+        <span>確認 →</span>
+      </div>`;
+    }
+
+    function pbPerm3(a, b, c) {
+      return [`${a}-${b}-${c}`, `${a}-${c}-${b}`, `${b}-${a}-${c}`, `${b}-${c}-${a}`, `${c}-${a}-${b}`, `${c}-${b}-${a}`];
+    }
+
+    function pbEstimateOdds(raceKey, bt, comb) {
+      const race = predStore && predStore.races && predStore.races[raceKey];
+      const live = liveOddsStore && liveOddsStore[raceKey];
+      const nums = String(comb).split('-').map(Number);
+
+      // ライブオッズ取得済みなら実オッズを優先利用
+      if (live) {
+        if (bt === 'win' && live.win && live.win[nums[0]] && live.win[nums[0]].odds > 0) {
+          return Number(live.win[nums[0]].odds);
+        }
+        if (bt === 'place' && live.place && live.place[nums[0]] && live.place[nums[0]].min > 0) {
+          return Number(live.place[nums[0]].min);
+        }
+        if (bt === 'wide' && Array.isArray(live.wide)) {
+          const a = Math.min(nums[0], nums[1]), b = Math.max(nums[0], nums[1]);
+          const hit = live.wide.find((w) => Math.min(Number(w.u1), Number(w.u2)) === a && Math.max(Number(w.u1), Number(w.u2)) === b);
+          if (hit && Number(hit.min) > 0) return Number(hit.min);
+        }
+      }
+
+      const horses = (race && race.horses) || [];
+      const o = (n) => {
+        const h = horses.find((x) => Number(x.umaban) === n);
+        return (h && Number(h.odds) > 0) ? Number(h.odds) : 10.0;
+      };
+      if (bt === 'win') return Math.max(1.1, +o(nums[0]).toFixed(1));
+      if (bt === 'place') return Math.max(1.1, +(o(nums[0]) * 0.32 + 0.75).toFixed(1));
+      if (bt === 'wide') return Math.max(1.2, +(Math.sqrt(o(nums[0]) * o(nums[1])) * 1.15).toFixed(1));
+      if (bt === 'umaren') return Math.max(1.5, +(o(nums[0]) * o(nums[1]) * 0.42).toFixed(1));
+      if (bt === 'exacta') return Math.max(2.0, +(o(nums[0]) * o(nums[1]) * 0.85).toFixed(1));
+      if (bt === 'trio') return Math.max(2.5, +(o(nums[0]) * o(nums[1]) * o(nums[2]) * 0.14).toFixed(1));
+      return Math.max(5.0, +(o(nums[0]) * o(nums[1]) * o(nums[2]) * 0.72).toFixed(1));
+    }
+
+    function pbAutoAllocate(tickets, targetBudget) {
+      const n = tickets.length;
+      if (!n) return;
+      const minB = n * 100;
+      const budget = Math.max(minB, Math.floor((Number(targetBudget) || minB) / 100) * 100);
+      const invSum = tickets.reduce((s, t) => s + 1 / Math.max(1.01, t.odds), 0);
+      tickets.forEach((t) => {
+        const ideal = budget * (1 / Math.max(1.01, t.odds)) / invSum;
+        t.amount = Math.max(100, Math.floor(ideal / 100) * 100);
+      });
+      let tot = tickets.reduce((s, t) => s + t.amount, 0), g = 0;
+      while (tot < budget && g++ < 600) {
+        let bi = 0, mr = Infinity;
+        tickets.forEach((t, i) => { const r = t.amount * t.odds; if (r < mr) { mr = r; bi = i; } });
+        tickets[bi].amount += 100; tot += 100;
+      }
+      while (tot > budget && g++ < 1200) {
+        let bi = -1, mx = -1;
+        tickets.forEach((t, i) => { if (t.amount > 100) { const r = t.amount * t.odds; if (r > mx) { mx = r; bi = i; } } });
+        if (bi < 0) break;
+        tickets[bi].amount -= 100; tot -= 100;
+      }
+    }
+
+    function pbComputeCombinations() {
+      const bt = pb.betType, ord = pbIsOrdered(bt), set = new Set();
+      const asc = (it) => [...it].sort((a, b) => a - b);
+      let methodLabel = '', summary = '';
+
+      if (pbIsSingle(bt)) {
+        methodLabel = '通常';
+        const arr = asc(pb.f1);
+        arr.forEach((n) => set.add(String(n)));
+        summary = arr.join(',');
+      } else if (pb.method === 'box') {
+        methodLabel = 'ボックス';
+        const arr = asc(pb.box);
+        summary = arr.join(',');
+        if (pbIsPair(bt)) {
+          for (let i = 0; i < arr.length; i++) for (let j = 0; j < arr.length; j++) {
+            if (i === j || (!ord && j < i)) continue;
+            set.add(ord ? `${arr[i]}-${arr[j]}` : `${Math.min(arr[i], arr[j])}-${Math.max(arr[i], arr[j])}`);
+          }
+        } else {
+          for (let i = 0; i < arr.length; i++) for (let j = 0; j < arr.length; j++) {
+            if (j === i || (!ord && j < i)) continue;
+            for (let k = 0; k < arr.length; k++) {
+              if (k === i || k === j || (!ord && k < j)) continue;
+              set.add(ord ? `${arr[i]}-${arr[j]}-${arr[k]}` : asc([arr[i], arr[j], arr[k]]).join('-'));
+            }
+          }
+        }
+      } else if (pb.method === 'nagashi') {
+        const opps = asc(pb.opp);
+        if (bt === 'wide' || bt === 'umaren') {
+          methodLabel = '軸1ながし';
+          if (pb.axis1 !== null && opps.length) {
+            summary = `${pb.axis1} - ${opps.join(',')}`;
+            opps.forEach((o) => { if (o !== pb.axis1) set.add(`${Math.min(pb.axis1, o)}-${Math.max(pb.axis1, o)}`); });
+          }
+        } else if (bt === 'exacta') {
+          methodLabel = pb.multi ? '軸1マルチ' : (pb.umatanPos === '1st' ? '1着軸ながし' : '2着軸ながし');
+          if (pb.axis1 !== null && opps.length) {
+            summary = `${pb.axis1} ${pb.multi ? '⇔' : '→'} ${opps.join(',')}`;
+            opps.forEach((o) => {
+              if (o === pb.axis1) return;
+              if (pb.multi) { set.add(`${pb.axis1}-${o}`); set.add(`${o}-${pb.axis1}`); }
+              else if (pb.umatanPos === '1st') set.add(`${pb.axis1}-${o}`);
+              else set.add(`${o}-${pb.axis1}`);
+            });
+          }
+        } else if (bt === 'trio') {
+          if (pb.axisCount === 1) {
+            methodLabel = '軸1ながし';
+            if (pb.axis1 !== null && opps.length >= 2) {
+              summary = `${pb.axis1} - ${opps.join(',')}`;
+              for (let i = 0; i < opps.length; i++) for (let j = i + 1; j < opps.length; j++) {
+                if (opps[i] === pb.axis1 || opps[j] === pb.axis1) continue;
+                set.add(asc([pb.axis1, opps[i], opps[j]]).join('-'));
+              }
+            }
+          } else {
+            methodLabel = '軸2ながし';
+            if (pb.axis1 !== null && pb.axis2 !== null && pb.axis1 !== pb.axis2 && opps.length >= 1) {
+              summary = `${pb.axis1},${pb.axis2} - ${opps.join(',')}`;
+              opps.forEach((o) => { if (o !== pb.axis1 && o !== pb.axis2) set.add(asc([pb.axis1, pb.axis2, o]).join('-')); });
+            }
+          }
+        } else if (bt === 'trifecta') {
+          if (pb.axisCount === 1) {
+            methodLabel = pb.multi ? '軸1マルチ' : `軸1(${pb.trifectaPos === '1st' ? '1着' : pb.trifectaPos === '2nd' ? '2着' : '3着'})`;
+            if (pb.axis1 !== null && opps.length >= 2) {
+              summary = `${pb.axis1} ${pb.multi ? '⇔' : '→'} ${opps.join(',')}`;
+              for (let i = 0; i < opps.length; i++) for (let j = i + 1; j < opps.length; j++) {
+                const a = pb.axis1, b = opps[i], c = opps[j];
+                if (a === b || a === c) continue;
+                if (pb.multi) pbPerm3(a, b, c).forEach((k) => set.add(k));
+                else if (pb.trifectaPos === '1st') { set.add(`${a}-${b}-${c}`); set.add(`${a}-${c}-${b}`); }
+                else if (pb.trifectaPos === '2nd') { set.add(`${b}-${a}-${c}`); set.add(`${c}-${a}-${b}`); }
+                else { set.add(`${b}-${c}-${a}`); set.add(`${c}-${b}-${a}`); }
+              }
+            }
+          } else {
+            methodLabel = pb.multi ? '軸2マルチ' : `軸2(${pb.trifectaPos})`;
+            if (pb.axis1 !== null && pb.axis2 !== null && pb.axis1 !== pb.axis2 && opps.length >= 1) {
+              summary = `${pb.axis1},${pb.axis2} ${pb.multi ? '⇔' : '→'} ${opps.join(',')}`;
+              opps.forEach((o) => {
+                const a = pb.axis1, b = pb.axis2, c = o;
+                if (c === a || c === b) return;
+                if (pb.multi) pbPerm3(a, b, c).forEach((k) => set.add(k));
+                else if (pb.trifectaPos === '1-2') set.add(`${a}-${b}-${c}`);
+                else if (pb.trifectaPos === '1-3') set.add(`${a}-${c}-${b}`);
+                else set.add(`${c}-${a}-${b}`);
+              });
+            }
+          }
+        }
+      } else {
+        const a1 = asc(pb.f1), a2 = asc(pb.f2), a3 = asc(pb.f3);
+        if (pbIsPair(bt)) {
+          methodLabel = (a1.length === 1 && a2.length === 1) ? '通常' : 'フォーメ';
+          summary = `${a1.join(',')} - ${a2.join(',')}`;
+          a1.forEach((x) => a2.forEach((y) => {
+            if (x !== y) set.add(ord ? `${x}-${y}` : `${Math.min(x, y)}-${Math.max(x, y)}`);
+          }));
+        } else {
+          methodLabel = (a1.length === 1 && a2.length === 1 && a3.length === 1) ? '通常' : 'フォーメ';
+          summary = `${a1.join(',')} - ${a2.join(',')} - ${a3.join(',')}`;
+          a1.forEach((x) => a2.forEach((y) => {
+            if (x === y) return;
+            a3.forEach((z) => {
+              if (z !== x && z !== y) set.add(ord ? `${x}-${y}-${z}` : asc([x, y, z]).join('-'));
+            });
+          }));
+        }
+      }
+      return { betType: bt, methodLabel, summary, combinations: Array.from(set) };
+    }
+
+    function pbMakeBlock(res) {
+      const pts = res.combinations.length;
+      return {
+        id: Date.now() + Math.floor(Math.random() * 10000),
+        betType: res.betType,
+        methodLabel: res.methodLabel,
+        summary: res.summary,
+        combinations: [...res.combinations],
+        allocMode: 'auto',
+        budget: Math.max(1000, pts * 100),
+        flatUnit: 100,
+        expanded: false,
+        collapsed: false,
+        tickets: [],
+      };
+    }
+
+    function clearPbSel() {
+      pb.f1.clear(); pb.f2.clear(); pb.f3.clear(); pb.box.clear();
+      pb.axis1 = null; pb.axis2 = null; pb.opp.clear();
+      renderPbBody();
+    }
+
+    function getPbDefaultRaceKey() {
+      const rSel = document.getElementById('raceSelect');
+      if (rSel && rSel.value && predStore.races && predStore.races[rSel.value]) return rSel.value;
+      const keys = Object.keys((predStore && predStore.races) || {});
+      return keys[0] || '';
+    }
+
+    function openProBuilder(raceKey, presetBlock = null, allowRaceChange = false) {
+      const rk = raceKey || getPbDefaultRaceKey();
+      if (!rk || !predStore.races || !predStore.races[rk]) {
+        showToast('対象レースのデータが読み込まれていません');
+        return;
+      }
+      pb.step = 1;
+      pb.allowRaceChange = Boolean(allowRaceChange);
+      pb.raceKey = rk;
+      pb.betType = 'win'; // デフォルトは必ず「単勝」
+      pb.method = 'formation';
+      pb.sort = 'num';
+      pb.axisCount = 1;
+      pb.umatanPos = '1st';
+      pb.trifectaPos = '1st';
+      pb.multi = false;
+      pb.f1.clear(); pb.f2.clear(); pb.f3.clear(); pb.box.clear();
+      pb.axis1 = null; pb.axis2 = null; pb.opp.clear();
+      pb.cart = [];
+      pb.blocks = [];
+
+      if (presetBlock && presetBlock.combinations && presetBlock.combinations.length) {
+        pb.cart.push(presetBlock);
+      }
+
+      document.getElementById('proBuilderOverlay').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      renderProBuilder();
+    }
+
+    function openProBuilderFromAi(raceKey, kind) {
+      const aiRace = predStore && predStore.races && predStore.races[raceKey];
+      if (!aiRace) { showToast('レースデータが見つかりません'); return; }
+      const plan = computeRecommendedBets(aiRace);
+      let blk = null;
+      if (kind === 'w_hit' && plan) {
+        const tix = plan.hit.wide.tickets.map((t) => `${Math.min(t.pair[0], t.pair[1])}-${Math.max(t.pair[0], t.pair[1])}`);
+        blk = pbMakeBlock({ betType: 'wide', methodLabel: '🎯的中ワイド', summary: plan.hit.wide.cols.map((c) => c.umas.join(',')).join(' - '), combinations: tix });
+      } else if (kind === 't_hit' && plan) {
+        const tix = plan.hit.trio.tickets.map((t) => [...t].sort((a, b) => a - b).join('-'));
+        blk = pbMakeBlock({ betType: 'trio', methodLabel: '🎯的中3連複', summary: plan.hit.trio.cols.map((c) => c.umas.join(',')).join(' - '), combinations: tix });
+      } else if (kind === 'w_pay' && plan) {
+        const tix = plan.pay.wide.tickets.map((t) => `${Math.min(t.pair[0], t.pair[1])}-${Math.max(t.pair[0], t.pair[1])}`);
+        blk = pbMakeBlock({ betType: 'wide', methodLabel: '💎配当ワイド', summary: plan.pay.wide.cols.map((c) => c.umas.join(',')).join(' - '), combinations: tix });
+      } else if (kind === 't_pay' && plan) {
+        const tix = plan.pay.trio.tickets.map((t) => [...t].sort((a, b) => a - b).join('-'));
+        blk = pbMakeBlock({ betType: 'trio', methodLabel: '💎配当3連複', summary: plan.pay.trio.cols.map((c) => c.umas.join(',')).join(' - '), combinations: tix });
+      } else if (kind === 'win_ev') {
+        const umas = getWinEvPicksForStats(aiRace).map(String);
+        if (!umas.length) { showToast('単勝EV候補がありません'); openProBuilder(raceKey, null, false); return; }
+        blk = pbMakeBlock({ betType: 'win', methodLabel: '🔥単勝EV', summary: umas.join(','), combinations: umas });
+      }
+      openProBuilder(raceKey, blk, false);
+      if (blk) showToast(`${blk.methodLabel} (${blk.combinations.length}点) をカートに追加しました`);
+    }
+
+    function closeProBuilder() {
+      document.getElementById('proBuilderOverlay').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function onPbRaceChange(rk) {
+      pb.raceKey = rk;
+      pb.cart = [];
+      pb.blocks = [];
+      clearPbSel();
+      renderProBuilder();
+    }
+
+    function setPbBetType(bt) {
+      pb.betType = bt;
+      if (pbIsSingle(bt)) pb.method = 'formation';
+      if (pbIsPair(bt)) pb.axisCount = 1;
+      pb.multi = (bt === 'trifecta' || bt === 'exacta');
+      clearPbSel();
+      renderProBuilder();
+    }
+    function setPbMethod(m) { if (!pbIsSingle(pb.betType)) { pb.method = m; clearPbSel(); renderProBuilder(); } }
+    function setPbSort(s) { pb.sort = s; renderProBuilder(); }
+    function setPbAxisCount(c) { pb.axisCount = c; if (c === 1) { pb.axis2 = null; pb.trifectaPos = '1st'; } else pb.trifectaPos = '1-2'; renderProBuilder(); }
+    function setPbPos(p) { if (pb.betType === 'exacta') pb.umatanPos = p; else pb.trifectaPos = p; renderProBuilder(); }
+    function togglePbMulti() { pb.multi = !pb.multi; renderProBuilder(); }
+
+    function togglePbPick(col, num) {
+      if (col === 'opp') {
+        if (pb.opp.has(num)) pb.opp.delete(num);
+        else { if (pb.axis1 === num) pb.axis1 = null; if (pb.axis2 === num) pb.axis2 = null; pb.opp.add(num); }
+      } else {
+        pb[col].has(num) ? pb[col].delete(num) : pb[col].add(num);
+      }
+      renderPbBody();
+    }
+    function pickPbAxis(idx, num) {
+      if (idx === 1) { pb.axis1 = (pb.axis1 === num) ? null : num; if (pb.axis1 !== null) { if (pb.axis2 === num) pb.axis2 = null; pb.opp.delete(num); } }
+      else { pb.axis2 = (pb.axis2 === num) ? null : num; if (pb.axis2 !== null) { if (pb.axis1 === num) pb.axis1 = null; pb.opp.delete(num); } }
+      renderPbBody();
+    }
+
+    function renderProBuilder() {
+      const racesObj = (predStore && predStore.races) || {};
+      const r = racesObj[pb.raceKey];
+      if (!r) return;
+
+      if (pb.allowRaceChange && pb.step === 1) {
+        const curDate = selectedDate || (document.getElementById('dateSelect') && document.getElementById('dateSelect').value) || '';
+        const keys = Object.keys(racesObj)
+          .filter((k) => !curDate || racesObj[k].date === curDate)
+          .sort((a, b) => placeOrderIndex(racesObj[a].place) - placeOrderIndex(racesObj[b].place) || (racesObj[a].raceNo - racesObj[b].raceNo));
+        document.getElementById('pbTitleWrap').innerHTML = `
+          <select onchange="onPbRaceChange(this.value)" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:7px;padding:4px 7px;font-size:13px;font-weight:800;width:auto;max-width:100%;">
+            ${keys.map((k) => `<option value="${esc(k)}" ${k === pb.raceKey ? 'selected' : ''}>${esc(racesObj[k].shortKey)} ${esc(racesObj[k].raceName || '')}</option>`).join('')}
+          </select>`;
+      } else {
+        document.getElementById('pbTitleWrap').textContent = `${r.shortKey} ${r.raceName || ''}`;
+      }
+      const tm = r.postTime ? ` ｜ 🕐 ${String(r.postTime).slice(0, 5)}発走` : '';
+      document.getElementById('pbSub').textContent = `${r.surface || ''}${r.distance || ''}m${tm}`;
+
+      document.getElementById('pbStep1').classList.toggle('hidden', pb.step !== 1);
+      document.getElementById('pbStep2').classList.toggle('hidden', pb.step !== 2);
+      if (pb.step === 2) { renderPbStep2(); return; }
+
+      document.getElementById('pbBetTypes').innerHTML = PB_BET_TYPES.map((bt) =>
+        `<button type="button" class="pb-bt-pill ${pb.betType === bt.key ? 'active' : ''}" onclick="setPbBetType('${bt.key}')">${bt.label}</button>`
+      ).join('');
+
+      const sgl = pbIsSingle(pb.betType);
+      document.getElementById('pbMethods').innerHTML = [['formation', '通常/FM'], ['box', 'ボックス'], ['nagashi', 'ながし']].map(([k, l]) =>
+        `<button type="button" class="pb-seg-btn ${pb.method === k ? 'active' : ''}" ${sgl && k !== 'formation' ? 'disabled style="opacity:0.35;"' : ''} onclick="setPbMethod('${k}')">${l}</button>`
+      ).join('');
+
+      ['num', 'pop', 'ai'].forEach((s) => document.getElementById('pbs-' + s).classList.toggle('active', pb.sort === s));
+
+      const nb = document.getElementById('pbNagashiBox');
+      const showN = pb.method === 'nagashi' && (pb.betType === 'exacta' || pbIsTriple(pb.betType));
+      nb.classList.toggle('hidden', !showN);
+      if (showN) {
+        if (pb.betType === 'exacta') {
+          nb.innerHTML = `<div class="pb-nagashi-row">
+            <div style="display:flex;gap:4px;${pb.multi ? 'opacity:0.4;pointer-events:none;' : ''}">
+              <button type="button" class="pb-fpill ${pb.umatanPos === '1st' ? 'active' : ''}" onclick="setPbPos('1st')">1着軸</button>
+              <button type="button" class="pb-fpill ${pb.umatanPos === '2nd' ? 'active' : ''}" onclick="setPbPos('2nd')">2着軸</button>
+            </div>
+            <div class="pb-sw-wrap" onclick="togglePbMulti()"><span style="font-size:11px;font-weight:800;color:#312e81;">🔄 マルチ(×2)</span><div class="pb-sw-track ${pb.multi ? 'on' : ''}"><div class="pb-sw-thumb"></div></div></div>
+          </div>`;
+        } else if (pb.betType === 'trio') {
+          nb.innerHTML = `<div class="pb-seg pb-seg-2">
+            <button type="button" class="pb-seg-btn ${pb.axisCount === 1 ? 'active' : ''}" onclick="setPbAxisCount(1)">軸1頭ながし</button>
+            <button type="button" class="pb-seg-btn ${pb.axisCount === 2 ? 'active' : ''}" onclick="setPbAxisCount(2)">軸2頭ながし</button>
+          </div>`;
+        } else {
+          const pos = pb.axisCount === 1 ? [['1st', '1着固定'], ['2nd', '2着固定'], ['3rd', '3着固定']] : [['1-2', '1-2着'], ['1-3', '1-3着'], ['2-3', '2-3着']];
+          nb.innerHTML = `
+            <div class="pb-nagashi-row">
+              <div style="display:flex;gap:4px;">
+                <button type="button" class="pb-fpill ${pb.axisCount === 1 ? 'active' : ''}" onclick="setPbAxisCount(1)">軸1頭</button>
+                <button type="button" class="pb-fpill ${pb.axisCount === 2 ? 'active' : ''}" onclick="setPbAxisCount(2)">軸2頭</button>
+              </div>
+              <div class="pb-sw-wrap" onclick="togglePbMulti()"><span style="font-size:11px;font-weight:800;color:#312e81;">🔄 マルチ(×6)</span><div class="pb-sw-track ${pb.multi ? 'on' : ''}"><div class="pb-sw-thumb"></div></div></div>
+            </div>
+            <div class="pb-seg pb-seg-3" style="${pb.multi ? 'opacity:0.4;pointer-events:none;' : ''}">
+              ${pos.map(([k, l]) => `<button type="button" class="pb-seg-btn ${pb.trifectaPos === k ? 'active' : ''}" onclick="setPbPos('${k}')">${l}</button>`).join('')}
+            </div>`;
+        }
+      }
+      renderPbBody();
+    }
+
+    function getPbCols() {
+      if (pbIsSingle(pb.betType)) return [{ k: 'f1', l: '選択', t: 'chk' }];
+      if (pb.method === 'box') return [{ k: 'box', l: '選択', t: 'chk' }];
+      if (pb.method === 'nagashi') {
+        if (pbIsTriple(pb.betType) && pb.axisCount === 2) return [{ k: 'a1', l: '軸1', t: 'rad', i: 1 }, { k: 'a2', l: '軸2', t: 'rad', i: 2 }, { k: 'opp', l: '相手', t: 'chk' }];
+        return [{ k: 'a1', l: '軸', t: 'rad', i: 1 }, { k: 'opp', l: '相手', t: 'chk' }];
+      }
+      if (pbIsPair(pb.betType)) return [{ k: 'f1', l: '1列目', t: 'chk' }, { k: 'f2', l: '2列目', t: 'chk' }];
+      return [{ k: 'f1', l: '1列目', t: 'chk' }, { k: 'f2', l: '2列目', t: 'chk' }, { k: 'f3', l: '3列目', t: 'chk' }];
+    }
+
+    function renderPbBody() {
+      const r = predStore && predStore.races && predStore.races[pb.raceKey];
+      if (!r) return;
+      const cols = getPbCols(), w = cols.length === 3 ? 40 : 48;
+      document.getElementById('pbColHead').innerHTML =
+        `<div style="width:26px;text-align:center;">番</div><div style="flex:1;padding-left:6px;">馬名 / オッズ・AI</div>` +
+        cols.map((c) => `<div style="width:${w}px;text-align:center;">${c.l}</div>`).join('');
+
+      const horses = [...(r.horses || [])];
+      const useHyb = horses.some((h) => Number(h.probHybTop3 || 0) > 0);
+      const getAiP = (h) => (useHyb && Number(h.probHybTop3 || 0) > 0) ? Number(h.probHybTop3) : Number(h.probTop3 || 0);
+      const aiRankMap = {};
+      [...horses].sort((a, b) => getAiP(b) - getAiP(a)).forEach((h, i) => { aiRankMap[Number(h.umaban)] = i + 1; });
+
+      if (pb.sort === 'num') horses.sort((a, b) => Number(a.umaban) - Number(b.umaban));
+      else if (pb.sort === 'pop') horses.sort((a, b) => (Number(a.pop) || 99) - (Number(b.pop) || 99) || Number(a.umaban) - Number(b.umaban));
+      else horses.sort((a, b) => getAiP(b) - getAiP(a));
+
+      document.getElementById('pbHorseList').innerHTML = horses.map((h) => {
+        const u = Number(h.umaban);
+        const waku = Math.min(8, Math.max(1, Number(h.waku || 1)));
+        const aiP = getAiP(h);
+        const aiRk = aiRankMap[u] || 99;
+        const aiBadge = aiRk <= 3 ? `<span class="tag tag-blue" style="margin-right:3px;">AI${aiRk}</span>` : '';
+        const ckBadge = chokyoBadgeHtml(h.chokyoRank);
+        const odStr = h.odds ? `${Number(h.odds).toFixed(1)}倍` : '-';
+        const popStr = h.pop ? `(${h.pop}人)` : '';
+        const ctrls = cols.map((c) => {
+          if (c.t === 'rad') {
+            const on = (c.i === 1 ? pb.axis1 === u : pb.axis2 === u);
+            return `<div style="width:${w}px;text-align:center;"><button type="button" class="pb-rad ${on ? 'on' : ''}" onclick="pickPbAxis(${c.i},${u})">${on ? (c.i === 1 ? '軸' : '軸2') : '○'}</button></div>`;
+          }
+          const on = pb[c.k].has(u);
+          return `<div style="width:${w}px;text-align:center;"><button type="button" class="pb-chk ${on ? 'on' : ''}" onclick="togglePbPick('${c.k}',${u})">${on ? '✓' : '＋'}</button></div>`;
+        }).join('');
+        return `<div class="pb-hrow">
+          <span class="uma-badge w${waku}" style="margin-right:0;">${u}</span>
+          <div style="flex:1;min-width:0;padding:0 7px;">
+            <div style="font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${aiBadge}${esc(h.name || '')}${ckBadge}</div>
+            <div style="font-size:10px;color:#64748b;"><b>${odStr}</b>${popStr} ｜ <span style="color:#4f46e5;font-weight:700;">${useHyb ? 'M3' : 'AI'} ${aiP.toFixed(0)}%</span></div>
+          </div>
+          ${ctrls}
+        </div>`;
+      }).join('');
+
+      const res = pbComputeCombinations();
+      const curCnt = res.combinations.length;
+      document.getElementById('pbSelSummary').textContent = curCnt > 0
+        ? `現在選択: ${pbLabelOf(res.betType)} ${res.methodLabel} ${curCnt}点`
+        : `現在選択: ${pbLabelOf(pb.betType)} 0点`;
+      document.getElementById('pbMultiNote').classList.toggle('hidden', !(pb.method === 'nagashi' && pb.multi && (pb.betType === 'trifecta' || pb.betType === 'exacta')));
+
+      const strip = document.getElementById('pbCartStrip');
+      const totalCartPts = pb.cart.reduce((s, g) => s + g.combinations.length, 0);
+      strip.classList.toggle('hidden', pb.cart.length === 0);
+      if (pb.cart.length > 0) {
+        document.getElementById('pbCartLabel').textContent = `カート内: ${pb.cart.length}ブロック / ${totalCartPts}点`;
+        document.getElementById('pbCartChips').innerHTML = pb.cart.map((g, idx) =>
+          `<span class="pb-cart-chip">${esc(pbLabelOf(g.betType))} ${esc(g.summary)} (${g.combinations.length}点)${g.expanded ? ' ✓' : ''}<button type="button" onclick="pbRemoveCart(${idx})">×</button></span>`
+        ).join('');
+      }
+
+      const nextCount = pb.cart.length + (curCnt > 0 ? 1 : 0);
+      document.getElementById('pbNextBtn').textContent = `💰 資金入力・展開 (${nextCount}件)`;
+    }
+
+    function pbAddToCart() {
+      const res = pbComputeCombinations();
+      if (!res.combinations.length) {
+        showToast('有効な組み合わせになるよう馬を選んでください');
+        return;
+      }
+      pb.cart.push(pbMakeBlock(res));
+      clearPbSel();
+      showToast(`${pbLabelOf(res.betType)} ${res.methodLabel} (${res.combinations.length}点) を追加しました`);
+    }
+
+    function pbRemoveCart(idx) { pb.cart.splice(idx, 1); renderPbBody(); }
+    function clearPbCart() { pb.cart = []; renderPbBody(); }
+
+    function pbGoStep2() {
+      const res = pbComputeCombinations();
+      if (res.combinations.length > 0) {
+        pb.cart.push(pbMakeBlock(res));
+        clearPbSel();
+      }
+      if (!pb.cart.length) {
+        showToast('馬を選択するか、カートに買い目を追加してください');
+        return;
+      }
+      pb.blocks = pb.cart;
+      pb.step = 2;
+      renderProBuilder();
+    }
+
+    function pbBackStep1() { pb.step = 1; renderProBuilder(); }
+
+    function pbRemoveBlock(idx) {
+      pb.blocks.splice(idx, 1);
+      pb.cart = pb.blocks;
+      if (!pb.blocks.length) { pbBackStep1(); return; }
+      renderPbStep2();
+    }
+
+    function pbSetBlockMode(idx, mode) {
+      const blk = pb.blocks[idx];
+      if (!blk) return;
+      blk.allocMode = mode;
+      if (blk.expanded) {
+        if (mode === 'flat') blk.tickets.forEach((t) => t.amount = blk.flatUnit);
+        else pbAutoAllocate(blk.tickets, blk.budget);
+      }
+      renderPbStep2();
+    }
+
+    function pbSetBlockBudget(idx, val) {
+      const blk = pb.blocks[idx];
+      if (!blk) return;
+      const minB = blk.combinations.length * 100;
+      blk.budget = Math.max(minB, Math.floor((Number(val) || minB) / 100) * 100);
+      if (blk.expanded) pbAutoAllocate(blk.tickets, blk.budget);
+      renderPbStep2();
+    }
+
+    function pbSetBlockFlat(idx, val) {
+      const blk = pb.blocks[idx];
+      if (!blk) return;
+      blk.flatUnit = Math.max(100, Math.floor((Number(val) || 100) / 100) * 100);
+      if (blk.expanded) blk.tickets.forEach((t) => t.amount = blk.flatUnit);
+      renderPbStep2();
+    }
+
+    function pbExpandBlock(idx) {
+      const blk = pb.blocks[idx];
+      if (!blk) return;
+      blk.tickets = blk.combinations.map((c) => ({
+        comb: c,
+        odds: pbEstimateOdds(pb.raceKey, blk.betType, c),
+        amount: blk.flatUnit,
+      }));
+      if (blk.allocMode === 'auto') {
+        const minB = blk.tickets.length * 100;
+        if (blk.budget < minB) blk.budget = minB;
+        pbAutoAllocate(blk.tickets, blk.budget);
+      }
+      blk.expanded = true;
+      blk.collapsed = false;
+      renderPbStep2();
+      showToast(`ブロック${idx + 1} (${blk.tickets.length}点) を展開・配分しました`);
+    }
+
+    function pbToggleCollapse(idx) {
+      const blk = pb.blocks[idx];
+      if (!blk) return;
+      blk.collapsed = !blk.collapsed;
+      renderPbStep2();
+    }
+
+    function pbStepAmt(blkIdx, tkIdx, delta) {
+      const blk = pb.blocks[blkIdx];
+      if (!blk || !blk.tickets[tkIdx]) return;
+      blk.tickets[tkIdx].amount = Math.max(100, blk.tickets[tkIdx].amount + delta);
+      renderPbStep2();
+    }
+
+    function renderPbStep2() {
+      const expCount = pb.blocks.filter((b) => b.expanded).length;
+      const grandTot = pb.blocks.reduce((s, b) => s + (b.expanded ? b.tickets.reduce((a, t) => a + t.amount, 0) : 0), 0);
+      document.getElementById('pbStep2Summary').textContent = `${pb.blocks.length}ブロック（展開済 ${expCount}/${pb.blocks.length}）`;
+
+      const listEl = document.getElementById('pbBlockList');
+      listEl.innerHTML = pb.blocks.map((blk, idx) => {
+        const pts = blk.combinations.length;
+        const btLbl = pbLabelOf(blk.betType);
+        const tot = blk.expanded ? blk.tickets.reduce((s, t) => s + t.amount, 0) : 0;
+
+        let expHtml = '';
+        if (blk.expanded) {
+          const inv = blk.tickets.reduce((s, t) => s + 1 / Math.max(1.01, t.odds), 0);
+          const synth = inv > 0 ? 1 / inv : 0;
+          const rets = blk.tickets.map((t) => Math.round(t.amount * t.odds));
+          const mn = rets.length ? Math.min(...rets) : 0, mx = rets.length ? Math.max(...rets) : 0;
+
+          const rowsHtml = blk.collapsed ? '' : blk.tickets.map((t, ti) => {
+            const ret = Math.round(t.amount * t.odds), gami = ret < tot;
+            return `<div class="pb-tk-row">
+              <div>
+                <div style="font-size:12.5px;font-weight:800;">${esc(t.comb)}${gami ? '<span class="pb-gami-tag">⚠ ガミ</span>' : ''}</div>
+                <div style="font-size:10px;color:#64748b;">${t.odds.toFixed(1)}倍 → 払戻 <b style="color:${gami ? '#64748b' : '#059669'};">${pbFmtYen(ret)}</b></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <button type="button" class="pb-step-btn" onclick="pbStepAmt(${idx},${ti},-100)">−</button>
+                <span style="width:52px;text-align:center;font-size:11.5px;font-weight:800;">${pbFmtYen(t.amount)}</span>
+                <button type="button" class="pb-step-btn" onclick="pbStepAmt(${idx},${ti},100)">＋</button>
+              </div>
+            </div>`;
+          }).join('');
+
+          expHtml = `
+            <div class="pb-alloc-band">
+              <div><div style="font-size:9px;color:#94a3b8;">小計(${pts}点)</div><div style="font-size:12.5px;font-weight:800;">${pbFmtYen(tot)}</div></div>
+              <div style="border-left:1px solid #334155;border-right:1px solid #334155;"><div style="font-size:9px;color:#94a3b8;">合成オッズ</div><div style="font-size:12.5px;font-weight:800;color:${synth < 1 ? '#fbbf24' : '#34d399'};">${synth.toFixed(2)}倍</div></div>
+              <div><div style="font-size:9px;color:#94a3b8;">想定払戻</div><div style="font-size:10px;font-weight:800;margin-top:2px;">${pbFmtYen(mn)}〜${pbFmtYen(mx)}</div></div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+              <button type="button" class="pb-fpill" style="padding:3px 8px;font-size:10px;" onclick="pbToggleCollapse(${idx})">${blk.collapsed ? `▼ ${pts}点を展開表示` : '▲ 折りたたむ'}</button>
+            </div>
+            ${rowsHtml}`;
+        }
+
+        return `
+          <div class="pb-blk-card ${blk.expanded ? 'expanded' : ''}">
+            <div class="pb-blk-head">
+              <div style="min-width:0;flex:1;">
+                <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                  <span style="font-size:10px;font-weight:800;color:#4f46e5;">ブロック${idx + 1}</span>
+                  <span class="tag tag-blue" style="margin:0;">${esc(btLbl)}</span>
+                  <span style="font-size:10.5px;font-weight:700;color:#64748b;">${esc(blk.methodLabel)} (${pts}点)</span>
+                  ${blk.expanded ? `<span class="tag tag-green" style="margin:0;">展開済 ${pbFmtYen(tot)}</span>` : `<span class="tag tag-gray" style="margin:0;">未展開</span>`}
+                </div>
+                <div style="font-size:13px;font-weight:800;margin-top:3px;">${esc(blk.summary)}</div>
+              </div>
+              <button type="button" class="mb-del-x" style="padding:3px 7px;font-size:11px;" onclick="pbRemoveBlock(${idx})">×</button>
+            </div>
+            <div class="pb-blk-body">
+              <div class="pb-seg pb-seg-2" style="margin-bottom:7px;">
+                <button type="button" class="pb-seg-btn ${blk.allocMode === 'auto' ? 'active' : ''}" onclick="pbSetBlockMode(${idx},'auto')">⚖ 払戻均等</button>
+                <button type="button" class="pb-seg-btn ${blk.allocMode === 'flat' ? 'active' : ''}" onclick="pbSetBlockMode(${idx},'flat')">均等買い</button>
+              </div>
+              ${blk.allocMode === 'auto' ? `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;">
+                  <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                    ${[1000, 2000, 3000, 5000, 10000].map((v) => `<button type="button" class="pb-fpill ${blk.budget === v ? 'active' : ''}" style="padding:3px 7px;font-size:10.5px;" onclick="pbSetBlockBudget(${idx},${v})">¥${v.toLocaleString()}</button>`).join('')}
+                  </div>
+                  <div style="display:flex;align-items:center;gap:3px;">
+                    <input type="number" inputmode="numeric" step="100" min="${pts * 100}" value="${blk.budget}" onchange="pbSetBlockBudget(${idx},this.value)" style="width:72px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:7px;text-align:right;font-weight:800;font-size:12px;">
+                    <span style="font-size:10.5px;color:#64748b;">円</span>
+                  </div>
+                </div>` : `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;">
+                  <div style="display:flex;gap:4px;">
+                    ${[100, 200, 500, 1000].map((v) => `<button type="button" class="pb-fpill ${blk.flatUnit === v ? 'active' : ''}" style="padding:3px 7px;font-size:10.5px;" onclick="pbSetBlockFlat(${idx},${v})">¥${v}</button>`).join('')}
+                  </div>
+                  <div style="display:flex;align-items:center;gap:3px;">
+                    <input type="number" inputmode="numeric" step="100" min="100" value="${blk.flatUnit}" onchange="pbSetBlockFlat(${idx},this.value)" style="width:68px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:7px;text-align:right;font-weight:800;font-size:12px;">
+                    <span style="font-size:10.5px;color:#64748b;">円/点</span>
+                  </div>
+                </div>`}
+              <button type="button" class="pb-blk-expand-btn ${blk.expanded ? 'recalc' : ''}" onclick="pbExpandBlock(${idx})">
+                ${blk.expanded ? '🔄 このブロックを再配分する' : `⚡ このブロックを展開・配分（${pts}点）`}
+              </button>
+              ${expHtml}
+            </div>
+          </div>`;
+      }).join('');
+
+      const regBtn = document.getElementById('pbRegBtn');
+      if (expCount === 0) {
+        regBtn.disabled = true;
+        regBtn.style.opacity = '0.45';
+        regBtn.textContent = '展開したいブロックの「⚡ 展開・配分」を押してください';
+      } else {
+        regBtn.disabled = false;
+        regBtn.style.opacity = '1';
+        regBtn.textContent = `🎫 展開済み${expCount}件を実馬券に登録（計${pbFmtYen(grandTot)}）`;
+      }
+    }
+
+    async function pbSaveAllBlocks() {
+      const expBlocks = pb.blocks.filter((b) => b.expanded && b.tickets.length > 0);
+      if (!expBlocks.length) {
+        showToast('先にブロックを展開・配分してください');
+        return;
+      }
+      const aiRace = predStore && predStore.races && predStore.races[pb.raceKey];
+      if (!aiRace) { showToast('レース情報が見つかりません'); return; }
+
+      const savedList = [];
+      expBlocks.forEach((blk, idx) => {
+        const bet = {
+          id: `mb_${Date.now()}_${idx}_${Math.floor(Math.random() * 1000)}`,
+          raceKey: pb.raceKey,
+          date: aiRace.date,
+          shortKey: aiRace.shortKey,
+          betType: blk.betType,
+          label: `${blk.methodLabel} (${blk.summary})`,
+          tickets: blk.tickets.map((t) => ({ combo: normComboStr(t.comb, blk.betType), stake: Number(t.amount) })),
+          manualPayout: null,
+          updatedAt: new Date().toISOString(),
+        };
+        myBetsStore.unshift(bet);
+        savedList.push(bet);
+      });
+
+      saveMyBetsLocal();
+      updateMyBetNavBadge();
+      pb.cart = [];
+      pb.blocks = [];
+      closeProBuilder();
+      renderRaceViews();
+      if (!document.getElementById('tab-mybets').classList.contains('hidden')) renderMyBetsTab();
+      showToast(`${aiRace.shortKey} の実馬券を${savedList.length}件登録しました`);
+
+      for (const bet of savedList) {
+        try { await gasApi('save_my_bet', { bet }); } catch (e) {}
+      }
+    }
+
   </script>
 </body>
 </html>
