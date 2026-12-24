@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="JRA予想v11">
+  <meta name="apple-mobile-web-app-title" content="JRA予想v13">
   <meta name="theme-color" content="#111827">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
@@ -512,16 +512,73 @@
     .mbb-chk.on-2 { background: #16a34a; color: #fff; border-color: #16a34a; }
     .mbb-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e2e8f0; }
     .mbb-preview { font-size: 12px; font-weight: 800; color: #0f172a; }
+  
+    /* === v13 スリムUI & 6x2レースグリッド & 発走時刻 === */
+    .ctrl-card-compact { padding: 10px 12px !important; margin-bottom: 8px !important; }
+    .ctrl-top-row { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; }
+    .ctrl-scope-pills { flex: 1; margin-bottom: 0 !important; }
+    .ctrl-scope-pills .pill { padding: 6px 4px !important; font-size: 12px !important; }
+    .ctrl-top-acts { display: flex; gap: 4px; flex-shrink: 0; }
+    .ctrl-date-place-row { display: flex; align-items: center; gap: 6px; }
+    .ctrl-date-sel { width: auto !important; min-width: 118px; max-width: 145px; padding: 6px 8px !important; font-size: 12px !important; margin: 0 !important; flex-shrink: 0; }
+    .place-quick-pills { display: flex; gap: 4px; flex: 1; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .pq-btn {
+      flex: 1; min-width: 48px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
+      border-radius: 8px; padding: 6px 8px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .pq-btn.active { background: #1e293b; color: #fff; border-color: #1e293b; }
+    .preset-bar { display: flex; gap: 4px; flex-wrap: nowrap; overflow-x: auto; margin-bottom: 6px; }
+    .preset-bar .rchip-mini { flex-shrink: 0; padding: 3px 8px; font-size: 11px; }
+    .race-grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+    .rg-cell {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border-radius: 8px; padding: 5px 2px; border: 1.5px solid #cbd5e1; background: #f8fafc;
+      color: #475569; cursor: pointer; line-height: 1.15; position: relative;
+    }
+    .rg-top { display: flex; align-items: center; gap: 2px; }
+    .rg-num { font-size: 11px; font-weight: 800; }
+    .rg-rk { font-size: 10px; font-weight: 800; padding: 0 3px; border-radius: 4px; background: rgba(0,0,0,0.06); }
+    .rg-gem { font-size: 9px; color: #f59e0b; }
+    .rg-time { font-size: 9px; opacity: 0.85; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .rg-cell.rk-s { border-color: #fca5a5; background: #fef2f2; color: #b91c1c; }
+    .rg-cell.rk-a { border-color: #fdba74; background: #fff7ed; color: #c2410c; }
+    .rg-cell.rk-b { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+    .rg-cell.selected.rk-s { background: #dc2626; border-color: #b91c1c; color: #fff; }
+    .rg-cell.selected.rk-a { background: #ea580c; border-color: #c2410c; color: #fff; }
+    .rg-cell.selected.rk-b { background: #2563eb; border-color: #1d4ed8; color: #fff; }
+    .rg-cell.selected.rk-k { background: #334155; border-color: #1e293b; color: #fff; }
+    .rg-cell.selected .rg-rk { background: rgba(255,255,255,0.22); color: #fff; }
+    .rg-cell.rg-next { box-shadow: 0 0 0 2px #10b981; }
+    .post-time-pill {
+      display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px;
+      border-radius: 6px; background: #e0f2fe; color: #0369a1; margin-left: 4px; vertical-align: middle;
+    }
+    .tb-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; margin-left: 3px; vertical-align: middle; }
+    .tools-sheet-bg {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.52); z-index: 950;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .tools-sheet-body {
+      width: 100%; max-width: 680px; max-height: 82vh; overflow-y: auto;
+      background: #fff; border-radius: 16px 16px 0 0; padding: 14px 14px 24px;
+      box-shadow: 0 -6px 24px rgba(0,0,0,0.22);
+    }
+    .tools-sheet-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 800; font-size: 14px; color: #0f172a; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;
+    }
+
   </style>
 </head>
 <body>
   <header>
     <div class="head-left">
-      <h1>🏇 JRA 3予想統合＆ログ分析</h1>
+      <h1>🏇 JRA AI v13</h1>
       <div id="syncStatus" class="sub">読込中...</div>
     </div>
     <div class="head-btns">
-      <button class="help-btn" onclick="openChokyoModal()">❓ 調教</button>
+      <button class="help-btn" id="btnOpenTools" onclick="openToolsModal()">🧭 TB<span id="tbHeadDot" class="tb-dot hidden"></span></button>
+      <button class="help-btn" onclick="openChokyoModal()">調教</button>
       <button class="help-btn" onclick="openConfigModal()">⚙</button>
     </div>
   </header>
@@ -529,54 +586,43 @@
   <div class="container">
     <!-- ========== 1. 3予想統合タブ ========== -->
     <div id="tab-predict">
-      <div class="card">
-        <h2>
-          <span>レース選択 ＆ 表示モード</span>
-          <span style="display:flex;gap:6px;align-items:center;">
-            <button id="btnBulkRes" class="qbtn q-res" onclick="fetchAllResultsForSelectedDate()">🏁 結果一括</button>
-            <button class="qbtn q-jiku" onclick="loadPredictions(true)">🔄 再読込</button>
-          </span>
-        </h2>
-
-        <div class="pill-group" id="scopeGroup" style="margin-bottom:8px;">
-          <div class="pill selected" data-val="single" onclick="selectScope('single', this)">単R</div>
-          <div class="pill" data-val="place" onclick="selectScope('place', this)">会場まとめ</div>
-          <div class="pill" data-val="win5" onclick="selectScope('win5', this)">WIN5用</div>
+      <div class="card ctrl-card-compact">
+        <div class="ctrl-top-row">
+          <div class="pill-group ctrl-scope-pills" id="scopeGroup">
+            <div class="pill selected" data-val="single" onclick="selectScope('single', this)">単R</div>
+            <div class="pill" data-val="place" onclick="selectScope('place', this)">会場まとめ</div>
+            <div class="pill" data-val="win5" onclick="selectScope('win5', this)">WIN5</div>
+          </div>
+          <div class="ctrl-top-acts">
+            <button id="btnBulkRes" class="qbtn q-res" onclick="fetchAllResultsForSelectedDate()">🏁 結果</button>
+            <button class="qbtn q-jiku" onclick="loadPredictions(true)">🔄</button>
+          </div>
         </div>
 
-        <div style="margin-bottom:8px;">
-          <label style="margin-top:0;">開催日（直近4開催日を切替可）</label>
-          <select id="dateSelect" onchange="onDateChange()"></select>
+        <div class="ctrl-date-place-row">
+          <select id="dateSelect" class="ctrl-date-sel" onchange="onDateChange()"></select>
+          <div id="placeQuickPills" class="place-quick-pills"></div>
+          <select id="placeSelect" class="hidden" onchange="onPlaceChange()"></select>
         </div>
 
         <div id="scopeSingleBox">
-          <div class="row2">
-            <div>
-              <label>開催場</label>
-              <select id="placeSelect" onchange="onPlaceChange()"></select>
-            </div>
-            <div id="singleRaceWrap">
-              <label>レース</label>
-              <select id="raceSelect" onchange="onRaceChange()"></select>
-            </div>
+          <div id="singleRaceWrap" style="margin-top:6px;">
+            <select id="raceSelect" onchange="onRaceChange()"></select>
           </div>
 
-          <div id="placeMultiWrap" class="hidden" style="margin-top:8px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
-              <label style="margin:0;">表示するレース（複数選択可）</label>
-              <div style="display:flex; gap:4px; flex-wrap:wrap;">
-                <span class="rchip rchip-mini" onclick="selectPlacePreset('all')">全R</span>
-                <span class="rchip rchip-mini" onclick="selectPlacePreset('sa')">勝負(S/A)</span>
-                <span class="rchip rchip-mini" onclick="selectPlacePreset('late')">後半(9-12R)</span>
-                <span class="rchip rchip-mini" onclick="selectPlacePreset('gem')">Gemini済のみ</span>
-                <span class="rchip rchip-mini" onclick="selectPlacePreset('none')">クリア</span>
-              </div>
+          <div id="placeMultiWrap" class="hidden" style="margin-top:7px;">
+            <div class="preset-bar">
+              <span class="rchip rchip-mini" onclick="selectPlacePreset('all')">全R</span>
+              <span class="rchip rchip-mini" onclick="selectPlacePreset('sa')">勝負S/A</span>
+              <span class="rchip rchip-mini" onclick="selectPlacePreset('late')">後半9-12</span>
+              <span class="rchip rchip-mini" onclick="selectPlacePreset('gem')">Gem済</span>
+              <span class="rchip rchip-mini" onclick="selectPlacePreset('none')">クリア</span>
             </div>
-            <div id="placeRaceChips" class="chip-wrap"></div>
+            <div id="placeRaceChips" class="race-grid-6"></div>
           </div>
         </div>
 
-        <div id="scopeWin5Box" class="hidden">
+        <div id="scopeWin5Box" class="hidden" style="margin-top:7px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
             <label style="margin:0;">WIN5対象（<span id="win5DateLabel">-</span>：<span id="win5CountLabel">0</span>/5）</label>
             <div style="display:flex; gap:4px;">
@@ -597,39 +643,49 @@
             <button class="btn btn-purple btn-sm" onclick="parseWin5OrderText()">貼り付け順でW1〜W5をセット</button>
           </details>
         </div>
+      </div>
 
-        <details class="acc">
-          <summary>
-            <span>🧭 当日TB目印（数値変更なし：<span id="tbAutoBadge" class="tag tag-gray">フラット</span>）</span>
-            <span>▼</span>
-          </summary>
-          <label>枠バイアス（目印のみ・微差の順張り傾向）</label>
-          <div class="pill-group" id="tbWaku">
-            <div class="pill" data-val="in" onclick="selectTb('tbWaku', this)">内枠有利</div>
-            <div class="pill selected" data-val="flat" onclick="selectTb('tbWaku', this)">フラット</div>
-            <div class="pill" data-val="out" onclick="selectTb('tbWaku', this)">外枠有利</div>
+      <!-- 当日TB目印 & Gemini取込 ボトムシート -->
+      <div id="toolsSheetModal" class="tools-sheet-bg hidden" onclick="if(event.target===this)closeToolsModal()">
+        <div class="tools-sheet-body">
+          <div class="tools-sheet-head">
+            <span>🧭 当日TB目印 ＆ Gemini手動取込</span>
+            <button type="button" class="qbtn q-res" onclick="closeToolsModal()">閉じる</button>
           </div>
-          <label>脚質バイアス（目印のみ・⚠順張り注意：過剰人気警戒）</label>
-          <div class="pill-group" id="tbPace">
-            <div class="pill" data-val="front" onclick="selectTb('tbPace', this)">前残り</div>
-            <div class="pill selected" data-val="flat" onclick="selectTb('tbPace', this)">フラット</div>
-            <div class="pill" data-val="back" onclick="selectTb('tbPace', this)">差し有利</div>
-          </div>
-          <div id="tbSummaryInfo" class="helper">※AI数値・買い目は変わりません（出馬表の[TB合致/逆行]目印のみ）。馬場状態による数値変更は下の「馬場切替」を使用します。</div>
-          <label style="margin-top:10px;">🧲 k-bias 結果テキスト貼り付け（自動判別）</label>
-          <textarea id="tbRawInput" rows="4" placeholder="【結果】中山11R ラピスラズリS｜芝1200m/良(16頭)&#10;| 着 | 枠/番 | 馬名(人気) | 通過順 | ..."></textarea>
-          <div class="row2">
-            <button class="btn btn-purple btn-sm" onclick="parseTbResults()">自動判別を反映</button>
-            <button class="btn btn-gray btn-sm" onclick="clearTbAuto()">リセット</button>
-          </div>
-        </details>
 
-        <details class="acc" id="geminiImportAcc">
-          <summary><span>✨ Gemini予想をコピペ取込（手動バックアップ用）</span><span>▼</span></summary>
-          <textarea id="geminiRawInput" rows="5" placeholder="[RACE] 2026-12-12 | 中山 | 11 | A | ワイド+3連複 | TB:あり&#10;[BASE] ワイド 7-5 (1点)&#10;[MAIN] 3連複 7-5,3,1-5,3,1,8,12 (9点)&#10;[PATCH] 現行と同一&#10;7 | 馬名 | ◎ | ◎ | なし | 根拠メモ"></textarea>
-          <div class="helper">通常はGeminiチャットから自動反映されます。手動で貼る場合のみ使用（複数R一括OK・同R自動上書き）。</div>
-          <button id="btnSaveGemini" class="btn btn-green btn-sm" onclick="submitGeminiForecast()">Gemini予想を保存して反映</button>
-        </details>
+          <details class="acc" open style="margin-top:6px;">
+            <summary>
+              <span>🧭 当日TB目印（数値変更なし：<span id="tbAutoBadge" class="tag tag-gray">フラット</span>）</span>
+              <span>▼</span>
+            </summary>
+            <label>枠バイアス（目印のみ・微差の順張り傾向）</label>
+            <div class="pill-group" id="tbWaku">
+              <div class="pill" data-val="in" onclick="selectTb('tbWaku', this)">内枠有利</div>
+              <div class="pill selected" data-val="flat" onclick="selectTb('tbWaku', this)">フラット</div>
+              <div class="pill" data-val="out" onclick="selectTb('tbWaku', this)">外枠有利</div>
+            </div>
+            <label>脚質バイアス（目印のみ・⚠順張り注意：過剰人気警戒）</label>
+            <div class="pill-group" id="tbPace">
+              <div class="pill" data-val="front" onclick="selectTb('tbPace', this)">前残り</div>
+              <div class="pill selected" data-val="flat" onclick="selectTb('tbPace', this)">フラット</div>
+              <div class="pill" data-val="back" onclick="selectTb('tbPace', this)">差し有利</div>
+            </div>
+            <div id="tbSummaryInfo" class="helper">※AI数値・買い目は変わりません（出馬表の[TB合致/逆行]目印のみ）。馬場状態による数値変更は「馬場切替」、当日TBのAI反映は昼の k-ai 再実行を使用します。</div>
+            <label style="margin-top:10px;">🧲 k-bias 結果テキスト貼り付け（自動判別）</label>
+            <textarea id="tbRawInput" rows="3" placeholder="【結果】中山11R ラピスラズリS｜芝1200m/良(16頭)&#10;| 着 | 枠/番 | 馬名(人気) | 通過順 | ..."></textarea>
+            <div class="row2">
+              <button class="btn btn-purple btn-sm" onclick="parseTbResults()">自動判別を反映</button>
+              <button class="btn btn-gray btn-sm" onclick="clearTbAuto()">リセット</button>
+            </div>
+          </details>
+
+          <details class="acc" id="geminiImportAcc" style="margin-top:8px;">
+            <summary><span>✨ Gemini予想をコピペ取込（手動バックアップ用）</span><span>▼</span></summary>
+            <textarea id="geminiRawInput" rows="4" placeholder="[RACE] 2026-12-12 | 中山 | 11 | A | ワイド+3連複 | TB:あり&#10;[BASE] ワイド 7-5 (1点)&#10;[MAIN] 3連複 7-5,3,1-5,3,1,8,12 (9点)&#10;[PATCH] 現行と同一&#10;7 | 馬名 | ◎ | ◎ | なし | 根拠メモ"></textarea>
+            <div class="helper">通常はGeminiチャットから自動反映されます。手動で貼る場合のみ使用（複数R一括OK・同R自動上書き）。</div>
+            <button id="btnSaveGemini" class="btn btn-green btn-sm" onclick="submitGeminiForecast()">Gemini予想を保存して反映</button>
+          </details>
+        </div>
       </div>
 
       <div class="view-bar">
@@ -3342,6 +3398,7 @@
       pSel.innerHTML = places.length
         ? places.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join('')
         : '<option value="">データなし</option>';
+      renderPlaceQuickPills(places);
       restoreWin5Selection(allMeta);
       onPlaceChange();
       if (currentScope === 'win5') renderWin5UI();
@@ -3428,7 +3485,7 @@
         const aiCnt = Object.keys(predStore.races || {}).length;
         const gemCnt = Object.keys(predStore.geminiRaces || {}).length;
         document.getElementById('syncStatus').textContent =
-          `AI(v11): ${predStore.updatedAt || '未'} (${aiCnt}R) ｜ Gem: ${predStore.geminiUpdatedAt || '未'} (${gemCnt}R)`;
+          `AI(v13): ${predStore.updatedAt || '未'}(${aiCnt}R) | Gem: ${predStore.geminiUpdatedAt || '未'}(${gemCnt}R)`;
 
         populateDateSelect();
         const allMeta = getAllRaceMeta();
@@ -3489,18 +3546,69 @@
 
     function onRaceChange() { applyAutoTbHeader(); renderRaceViews(); }
 
+    function renderPlaceQuickPills(placesList) {
+      const wrap = document.getElementById('placeQuickPills');
+      const pSel = document.getElementById('placeSelect');
+      if (!wrap || !pSel) return;
+      const places = placesList || Array.from(pSel.options).map((o) => o.value).filter(Boolean);
+      const cur = pSel.value || (places[0] || '');
+      wrap.innerHTML = places.map((p) =>
+        `<button type="button" class="pq-btn ${p === cur ? 'active' : ''}" onclick="selectQuickPlace('${esc(p)}')">${esc(p)}</button>`
+      ).join('');
+    }
+
+    function selectQuickPlace(place) {
+      const pSel = document.getElementById('placeSelect');
+      if (!pSel) return;
+      pSel.value = place;
+      renderPlaceQuickPills();
+      onPlaceChange();
+    }
+
+    function openToolsModal() {
+      const m = document.getElementById('toolsSheetModal');
+      if (m) m.classList.remove('hidden');
+    }
+
+    function closeToolsModal() {
+      const m = document.getElementById('toolsSheetModal');
+      if (m) m.classList.add('hidden');
+    }
+
     function renderPlaceRaceChips() {
+      renderPlaceQuickPills();
       const place = document.getElementById('placeSelect').value;
       const allMeta = getAllRaceMeta();
       const list = Object.values(allMeta).filter((r) => r.place === place).sort((a, b) => a.raceNo - b.raceNo);
       const wrap = document.getElementById('placeRaceChips');
       if (!list.length) { wrap.innerHTML = '<span class="helper">レースがありません</span>'; return; }
+
+      // 当日開催なら現在時刻に最も近い未発走レースを「次発走」ハイライト
+      const now = new Date();
+      const todayIso = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      let nextRaceKey = '';
+      if (list[0] && list[0].date === todayIso) {
+        const up = list.find((r) => {
+          if (!r.postTime) return false;
+          const m = String(r.postTime).match(/^(\d{1,2}):(\d{2})/);
+          return m && (Number(m[1]) * 60 + Number(m[2])) >= nowMin;
+        });
+        if (up) nextRaceKey = up.raceKey;
+      }
+
       wrap.innerHTML = list.map((r) => {
         const on = selectedPlaceRaces.has(r.raceKey);
         const aiR = r.hasAi ? getAiConfRank(predStore.races[r.raceKey]) : '';
-        const rTag = (aiR && aiR !== 'KEN') ? `[${aiR}]` : '';
-        const gMark = r.hasGemini ? '★' : '';
-        return `<span class="rchip ${on ? 'selected' : ''}" onclick="togglePlaceRace('${esc(r.raceKey)}')">${r.raceNo}R${rTag}${gMark}</span>`;
+        const rkCls = aiR === 'S' ? 'rk-s' : (aiR === 'A' ? 'rk-a' : (aiR === 'B' ? 'rk-b' : 'rk-k'));
+        const rkLbl = (aiR && aiR !== 'KEN') ? aiR : '-';
+        const tm = r.postTime ? String(r.postTime).slice(0, 5) : '--:--';
+        const gDot = r.hasGemini ? '<span class="rg-gem">★</span>' : '';
+        const nextCls = (r.raceKey === nextRaceKey) ? 'rg-next' : '';
+        return `<button type="button" class="rg-cell ${rkCls} ${on ? 'selected' : ''} ${nextCls}" onclick="togglePlaceRace('${esc(r.raceKey)}')">`
+          + `<div class="rg-top"><span class="rg-num">${r.raceNo}R</span><span class="rg-rk">${rkLbl}</span>${gDot}</div>`
+          + `<div class="rg-time">${esc(tm)}</div>`
+          + `</button>`;
       }).join('');
     }
 
@@ -3946,7 +4054,7 @@
           </h2>
           <div class="pill-group" style="margin-bottom:8px;">
             <div class="pill ${win5Source === 'combo' ? 'selected' : ''}" style="padding:6px 4px;font-size:11px;" onclick="setWin5Source('combo')">掛け合わせ（消し除外）</div>
-            <div class="pill ${win5Source === 'ai' ? 'selected' : ''}" style="padding:6px 4px;font-size:11px;" onclick="setWin5Source('ai')">AI単体（v11/M3 1着率）</div>
+            <div class="pill ${win5Source === 'ai' ? 'selected' : ''}" style="padding:6px 4px;font-size:11px;" onclick="setWin5Source('ai')">AI単体（v13/M3 1着率）</div>
           </div>
           <div class="w5b-ctrl">
             ${presetBtns}
@@ -4356,7 +4464,7 @@
     }
 
     function buildAiCard(aiRace, gemRace, raceKey) {
-      if (!aiRace) return `<div class="card"><h2>① AI数値（v11）</h2><div class="helper">このレースのAI予測データはまだ同期されていません。</div></div>`;
+      if (!aiRace) return `<div class="card"><h2>① AI数値（v13）</h2><div class="helper">このレースのAI予測データはまだ同期されていません。</div></div>`;
       const expandKey = `ai_${raceKey || aiRace.shortKey}`;
       const hasM3 = aiRace.horses.some((h) => Number(h.probHybTop3 || 0) > 0);
       const evMap = computeHorseEvMap(aiRace.horses);
@@ -4425,7 +4533,7 @@
       return `
         <div class="card">
           <h2>
-            <span>① AI数値(v11)：${esc(aiRace.shortKey)} ${esc(aiRace.raceName)}</span>
+            <span>① AI数値(v13)：${esc(aiRace.shortKey)} ${esc(aiRace.raceName)}${aiRace.postTime ? ` <span class="post-time-pill">🕐 ${esc(String(aiRace.postTime).slice(0,5))}</span>` : ""}</span>
             <span style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
               ${aiRankBadgeHtml(getAiConfRank(aiRace))}
               ${weatherBadgeHtml(aiRace.weather)}
