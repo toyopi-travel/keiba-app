@@ -11,6 +11,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <title>JRA 3予想統合＆ログ分析アプリ</title>
+  <script src="./qrcode.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';document.head.appendChild(s);"></script>
   <style>
     :root {
       --bg: #f4f6f8; --card: #ffffff; --primary: #1a56db;
@@ -986,6 +987,80 @@
     }
     .pb-plc-odds { color: #047857; font-weight: 700; }
 
+
+    /* === JRAスマッピーQR生成 UI === */
+    .q-smappy { background: #7c3aed; color: #fff; padding: 5px 9px; }
+    .pb-foot-btns-3 { display: grid; grid-template-columns: 0.9fr 1fr 1.15fr; gap: 6px; }
+    .pb-btn-qr {
+      border: none; background: #7c3aed; color: #fff;
+      border-radius: 10px; padding: 11px 4px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .pb-btn-qr:active { opacity: 0.85; }
+    .smappy-mini-btn {
+      border: 1px solid #c4b5fd; background: #f5f3ff; color: #5b21b6;
+      border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .smappy-mini-btn:active { background: #ede9fe; }
+    .smappy-chk-wrap {
+      display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+    }
+    .smappy-chk {
+      width: 17px !important; height: 17px !important; margin: 0 !important;
+      padding: 0 !important; accent-color: #7c3aed; flex-shrink: 0;
+    }
+    .smappy-batch-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: #f5f3ff; border: 1px solid #c4b5fd; border-radius: 9px;
+      padding: 7px 10px; margin-bottom: 8px; font-size: 11.5px; font-weight: 800; color: #4c1d95;
+    }
+    #smappyQrModal { z-index: 1100; }
+    .smappy-modal-box { max-width: 520px; }
+    .smappy-unit-bar {
+      background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 9px;
+      padding: 8px 10px; margin-bottom: 10px; font-size: 11.5px;
+    }
+    .smappy-unit-pills {
+      display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-top: 5px;
+    }
+    .smappy-unit-pill {
+      border: 1px solid #a5b4fc; background: #fff; color: #3730a3;
+      border-radius: 7px; padding: 5px 8px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+    }
+    .smappy-unit-pill.active { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+    .smappy-kaisai-box {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 9px;
+      padding: 8px 10px; margin-bottom: 10px; font-size: 11.5px;
+    }
+    .smappy-kaisai-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; padding: 4px 0; border-bottom: 1px dashed #e2e8f0; flex-wrap: wrap;
+    }
+    .smappy-kaisai-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .smappy-k-inp {
+      width: 48px !important; padding: 4px 5px !important; font-size: 14px !important;
+      text-align: center; font-weight: 800; border-radius: 6px !important;
+    }
+    .smappy-qr-card {
+      background: #ffffff; border: 2px solid #0f172a; border-radius: 12px;
+      padding: 12px; margin-bottom: 12px; text-align: center;
+    }
+    .smappy-qr-card canvas {
+      display: block; margin: 8px auto; max-width: 100%; height: auto;
+      image-rendering: pixelated;
+    }
+    .smappy-qr-meta {
+      font-size: 11px; color: #475569; font-weight: 700; margin-bottom: 4px;
+    }
+    .smappy-qr-items {
+      text-align: left; background: #f8fafc; border: 1px solid #e2e8f0;
+      border-radius: 8px; padding: 7px 9px; margin-top: 8px; font-size: 11px; line-height: 1.5;
+    }
+    .smappy-raw-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px;
+      word-break: break-all; background: #f1f5f9; color: #0f172a;
+      padding: 7px; border-radius: 6px; margin-top: 6px; text-align: left;
+      max-height: 96px; overflow: auto;
+    }
   </style>
 </head>
 <body>
@@ -1249,7 +1324,11 @@
       <button type="button" class="mb-hero-btn" onclick="openProBuilder(null, null, true)">＋ 馬券を組む（単勝〜3連単マルチ・ブロック別配分）</button>
 
       <div class="card">
-        <h2><span>📋 購入済み実馬券一覧</span></h2>
+        <h2>
+          <span>📋 購入済み実馬券一覧</span>
+          <button type="button" class="qbtn q-smappy" onclick="openSmappyForUnsettledMyBets()">📱 未確定まとめQR</button>
+        </h2>
+        <div id="mbQrBatchBar" class="smappy-batch-bar hidden"></div>
         <div id="mbListArea"></div>
       </div>
 
@@ -1314,9 +1393,10 @@
           <button type="button" class="mb-stake-btn" onclick="setAllMyBetStakes(1000)">全1,000円</button>
         </div>
         <div id="mbTicketRows"></div>
-        <div style="display:flex;gap:6px;margin-top:6px;">
-          <button type="button" class="qbtn" style="flex:1;padding:8px;" onclick="addMyBetTicketRow('', 100)">＋ 1点追加</button>
-          <button type="button" class="qbtn q-jiku" style="flex:1.5;padding:8px;" onclick="saveMyBetFromForm()">💾 この実馬券を保存</button>
+        <div style="display:flex;gap:5px;margin-top:6px;">
+          <button type="button" class="qbtn" style="flex:0.85;padding:8px;margin-left:0;" onclick="addMyBetTicketRow('', 100)">＋ 1点</button>
+          <button type="button" class="qbtn q-smappy" style="flex:1;padding:8px;margin-left:0;" onclick="openSmappyFromLegacyForm()">📱 QR表示</button>
+          <button type="button" class="qbtn q-jiku" style="flex:1.2;padding:8px;margin-left:0;" onclick="saveMyBetFromForm()">💾 保存</button>
         </div>
         <div id="mbManualPayWrap" class="hidden" style="margin-top:8px;">
           <label>手動払戻金額（その他券種・または手動上書き時のみ）</label>
@@ -1389,9 +1469,10 @@
             <button type="button" class="pb-close-btn" style="padding:3px 7px;font-size:10px;" onclick="clearPbSel()">選択クリア</button>
           </div>
         </div>
-        <div class="pb-foot-btns">
-          <button type="button" class="pb-btn-add" onclick="pbAddToCart()">＋ 追加（続ける）</button>
-          <button type="button" id="pbNextBtn" class="pb-btn-next" onclick="pbGoStep2()">💰 資金入力・展開 (0件)</button>
+        <div class="pb-foot-btns-3">
+          <button type="button" class="pb-btn-add" onclick="pbAddToCart()">＋ 追加</button>
+          <button type="button" id="pbStep1QrBtn" class="pb-btn-qr" onclick="pbQuickQrStep1()">📱 QR生成 (0)</button>
+          <button type="button" id="pbNextBtn" class="pb-btn-next" onclick="pbGoStep2()">💰 配分・登録 (0)</button>
         </div>
       </div>
     </div>
@@ -1403,9 +1484,10 @@
         <button type="button" class="qbtn q-jiku" style="padding:5px 9px;font-size:11px;" onclick="pbBackStep1()">＋ 別ブロック追加</button>
       </div>
       <div id="pbBlockList" style="flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:9px 10px;"></div>
-      <div style="background:#fff;border-top:1px solid #e2e8f0;padding:9px 10px max(12px, env(safe-area-inset-bottom));display:flex;gap:7px;flex-shrink:0;">
-        <button type="button" class="pb-fpill" style="padding:10px 12px;" onclick="pbBackStep1()">← 買い目追加へ</button>
-        <button type="button" id="pbRegBtn" class="qbtn" style="flex:1;padding:11px;font-size:12.5px;background:#059669;color:#fff;border-radius:10px;" onclick="pbSaveAllBlocks()">🎫 展開済みを実馬券に登録</button>
+      <div style="background:#fff;border-top:1px solid #e2e8f0;padding:9px 10px max(12px, env(safe-area-inset-bottom));display:flex;gap:6px;flex-shrink:0;">
+        <button type="button" class="pb-fpill" style="padding:10px 9px;" onclick="pbBackStep1()">← 追加へ</button>
+        <button type="button" id="pbQrBtn" class="qbtn q-smappy" style="padding:10px 11px;font-size:12px;border-radius:10px;margin-left:0;" onclick="openSmappyFromProBuilder()">📱 QR生成</button>
+        <button type="button" id="pbRegBtn" class="qbtn" style="flex:1;padding:10px 8px;font-size:12px;background:#059669;color:#fff;border-radius:10px;margin-left:0;" onclick="pbSaveAllBlocks()">🎫 展開済みを登録</button>
       </div>
     </div>
   </div>
@@ -1486,6 +1568,33 @@
           <li><b>調C＝即消しNG</b>（強い馬の軽め調整もあるため、S/Aの加点材料として使う）</li>
         </ul>
       </div>
+    </div>
+  </div>
+
+  <!-- JRAスマッピーQRコード表示モーダル -->
+  <div id="smappyQrModal" class="modal-bg hidden" onclick="if(event.target===this) closeSmappyModal()">
+    <div class="modal-box smappy-modal-box">
+      <div class="modal-head">
+        <h3 id="smappyModalTitle">📱 JRAスマッピー投票用QR</h3>
+        <button type="button" class="modal-close" onclick="closeSmappyModal()">✕ 閉じる</button>
+      </div>
+      <div class="helper" style="margin-bottom:8px;">
+        発売機の確認画面で<b>開催場・レース・券種・馬番・金額</b>を必ず目視確認してから発券してください（画面の明るさ最大推奨）。
+      </div>
+      <div id="smappyUnitBar" class="smappy-unit-bar hidden"></div>
+      <div id="smappyKaisaiBox" class="smappy-kaisai-box"></div>
+      <div id="smappySummaryBanner"></div>
+      <div id="smappyQrArea"></div>
+      <div id="smappySaveWrap" class="hidden" style="margin-bottom:8px;">
+        <button type="button" class="btn btn-green" style="margin-top:0;" onclick="saveSmappyCurrentBetsToMyBets()">🎫 この買い目を実馬券にも保存する</button>
+      </div>
+      <details class="acc" style="margin-top:8px;">
+        <summary><span>🔧 仕様検証・デバッグ（公式サンプル完全一致テスト）</span><span>▼</span></summary>
+        <div style="margin-top:8px;">
+          <button type="button" class="qbtn q-smappy" onclick="runSmappySelfTestInModal()">セルフテスト実行</button>
+          <div id="smappySelfTestOut" class="helper" style="margin-top:6px;"></div>
+        </div>
+      </details>
     </div>
   </div>
 
@@ -3338,15 +3447,19 @@
           return `<span class="mb-chip ${hp > 0 ? 'hit' : ''}">${esc(t.combo)} (${Number(t.stake).toLocaleString()}円${hp > 0 ? ' → ' + hp.toLocaleString() + '円' : ''})</span>`;
         }).join('');
 
+        const qrOk = b.betType !== 'other';
+        const chkHtml = qrOk ? `<input type="checkbox" class="smappy-chk" ${smappySelectedIds.has(b.id) ? 'checked' : ''} onchange="toggleSmappySelect('${esc(b.id)}')">` : '';
+        const qrBtnHtml = qrOk ? `<button type="button" class="smappy-mini-btn" onclick="openSmappyForMyBetIds(['${esc(b.id)}'])">📱 QR</button>` : '';
         return `<div class="mb-item-card">
           <div class="mb-item-head">
-            <div><b>${esc((b.date || '').slice(5))} ${esc(b.shortKey)}</b> <span class="aist-mini">${esc(BET_TYPE_LABELS[b.betType] || b.betType)}</span> <span class="helper">${esc(b.label || '')}</span></div>
+            <label class="smappy-chk-wrap" style="margin:0;color:inherit;font-size:inherit;font-weight:normal;">${chkHtml}<span><b>${esc((b.date || '').slice(5))} ${esc(b.shortKey)}</b> <span class="aist-mini">${esc(BET_TYPE_LABELS[b.betType] || b.betType)}</span> <span class="helper">${esc(b.label || '')}</span></span></label>
             <div>${statusBadge}</div>
           </div>
           <div class="mb-item-chips">${chips}</div>
           <div class="mb-item-foot">
             <div>${diffHtml}</div>
-            <div style="display:flex;gap:6px;">
+            <div style="display:flex;gap:5px;align-items:center;">
+              ${qrBtnHtml}
               <button type="button" class="mb-stake-btn" onclick="editMyBet('${esc(b.id)}')">編集</button>
               <button type="button" class="mb-del-x" style="padding:3px 7px;font-size:11px;" onclick="deleteMyBetById('${esc(b.id)}')">削除</button>
             </div>
@@ -3382,6 +3495,7 @@
       updateMyBetNavBadge();
 
       listEl.innerHTML = cardsHtml || `<div class="helper">まだ実馬券の記録がありません。上の「＋ 馬券を組む」または予想タブの「📝 馬券を組む」から登録できます。</div>`;
+      renderSmappyBatchBar();
     }
 
     let qrSelectedPlace = 'ALL';
@@ -5966,7 +6080,48 @@
           }));
         }
       }
-      return { betType: bt, methodLabel, summary, combinations: Array.from(set) };
+      const combos = Array.from(set);
+      let smappySpec = null;
+      if (combos.length >= 2) {
+        if (pb.method === 'box' && !pbIsSingle(bt)) {
+          smappySpec = { kind: 'box', horses: asc(pb.box) };
+        } else if (pb.method === 'nagashi') {
+          const opps = asc(pb.opp);
+          if ((bt === 'wide' || bt === 'umaren') && pb.axis1 !== null && opps.length) {
+            smappySpec = { kind: 'nagashi', nagashiType: '01', s1: [pb.axis1], s2: opps, s3: [], isMulti: false };
+          } else if (bt === 'exacta' && pb.axis1 !== null && opps.length) {
+            if (pb.multi) smappySpec = { kind: 'nagashi', nagashiType: '01', s1: [pb.axis1], s2: opps, s3: [], isMulti: true };
+            else if (pb.umatanPos === '1st') smappySpec = { kind: 'nagashi', nagashiType: '01', s1: [pb.axis1], s2: opps, s3: [], isMulti: false };
+          } else if (bt === 'trio') {
+            if (pb.axisCount === 1 && pb.axis1 !== null && opps.length >= 2) {
+              smappySpec = { kind: 'nagashi', nagashiType: '09', s1: [pb.axis1], s2: opps, s3: opps, isMulti: false };
+            } else if (pb.axisCount === 2 && pb.axis1 !== null && pb.axis2 !== null && opps.length >= 1) {
+              const [a1, a2] = asc([pb.axis1, pb.axis2]);
+              smappySpec = { kind: 'nagashi', nagashiType: '03', s1: [a1], s2: [a2], s3: opps, isMulti: false };
+            }
+          } else if (bt === 'trifecta') {
+            if (pb.axisCount === 1 && pb.axis1 !== null && opps.length >= 2) {
+              if (pb.multi) smappySpec = { kind: 'nagashi', nagashiType: '09', s1: [pb.axis1], s2: opps, s3: opps, isMulti: true };
+              else if (pb.trifectaPos === '1st') smappySpec = { kind: 'nagashi', nagashiType: '09', s1: [pb.axis1], s2: opps, s3: opps, isMulti: false };
+            } else if (pb.axisCount === 2 && pb.axis1 !== null && pb.axis2 !== null && opps.length >= 1) {
+              if (pb.multi) {
+                const [a1, a2] = asc([pb.axis1, pb.axis2]);
+                smappySpec = { kind: 'nagashi', nagashiType: '03', s1: [a1], s2: [a2], s3: opps, isMulti: true };
+              } else if (pb.trifectaPos === '1-2') {
+                smappySpec = { kind: 'nagashi', nagashiType: '03', s1: [pb.axis1], s2: [pb.axis2], s3: opps, isMulti: false };
+              } else if (pb.trifectaPos === '1-3') {
+                smappySpec = { kind: 'nagashi', nagashiType: '05', s1: [pb.axis1], s2: opps, s3: [pb.axis2], isMulti: false };
+              }
+            }
+          }
+        } else if (pb.method === 'formation' && pbIsTriple(bt)) {
+          const a1 = asc(pb.f1), a2 = asc(pb.f2), a3 = asc(pb.f3);
+          if (a1.length && a2.length && a3.length) {
+            smappySpec = { kind: 'formation', s1: a1, s2: a2, s3: a3 };
+          }
+        }
+      }
+      return { betType: bt, methodLabel, summary, combinations: combos, smappySpec };
     }
 
     function pbMakeBlock(res) {
@@ -5977,6 +6132,7 @@
         methodLabel: res.methodLabel,
         summary: res.summary,
         combinations: [...res.combinations],
+        smappySpec: res.smappySpec || null,
         allocMode: 'auto',
         budget: Math.max(1000, pts * 100),
         flatUnit: 100,
@@ -6039,13 +6195,16 @@
         blk = pbMakeBlock({ betType: 'wide', methodLabel: '🎯的中ワイド', summary: plan.hit.wide.cols.map((c) => c.umas.join(',')).join(' - '), combinations: tix });
       } else if (kind === 't_hit' && plan) {
         const tix = plan.hit.trio.tickets.map((t) => [...t].sort((a, b) => a - b).join('-'));
-        blk = pbMakeBlock({ betType: 'trio', methodLabel: '🎯的中3連複', summary: plan.hit.trio.cols.map((c) => c.umas.join(',')).join(' - '), combinations: tix });
+        const cs = plan.hit.trio.cols;
+        blk = pbMakeBlock({ betType: 'trio', methodLabel: '🎯的中3連複', summary: cs.map((c) => c.umas.join(',')).join(' - '), combinations: tix, smappySpec: { kind: 'formation', s1: [...cs[0].umas], s2: [...cs[1].umas], s3: [...cs[2].umas] } });
       } else if (kind === 'w_pay' && plan) {
         const tix = plan.pay.wide.tickets.map((t) => `${Math.min(t.pair[0], t.pair[1])}-${Math.max(t.pair[0], t.pair[1])}`);
-        blk = pbMakeBlock({ betType: 'wide', methodLabel: '💎配当ワイド', summary: plan.pay.wide.cols.map((c) => c.umas.join(',')).join(' - '), combinations: tix });
+        const cs = plan.pay.wide.cols;
+        blk = pbMakeBlock({ betType: 'wide', methodLabel: '💎配当ワイド', summary: cs.map((c) => c.umas.join(',')).join(' - '), combinations: tix, smappySpec: { kind: 'nagashi', nagashiType: '01', s1: [...cs[0].umas], s2: [...cs[1].umas], s3: [], isMulti: false } });
       } else if (kind === 't_pay' && plan) {
         const tix = plan.pay.trio.tickets.map((t) => [...t].sort((a, b) => a - b).join('-'));
-        blk = pbMakeBlock({ betType: 'trio', methodLabel: '💎配当3連複', summary: plan.pay.trio.cols.map((c) => c.umas.join(',')).join(' - '), combinations: tix });
+        const cs = plan.pay.trio.cols;
+        blk = pbMakeBlock({ betType: 'trio', methodLabel: '💎配当3連複', summary: cs.map((c) => c.umas.join(',')).join(' - '), combinations: tix, smappySpec: { kind: 'formation', s1: [...cs[0].umas], s2: [...cs[1].umas], s3: [...cs[2].umas] } });
       } else if (kind === 'win_ev') {
         const umas = getWinEvPicksForStats(aiRace).map(String);
         if (!umas.length) { showToast('単勝EV候補がありません'); openProBuilder(raceKey, null, false); return; }
@@ -6285,7 +6444,13 @@
       }
 
       const nextCount = pb.cart.length + (curCnt > 0 ? 1 : 0);
-      document.getElementById('pbNextBtn').textContent = `💰 資金入力・展開 (${nextCount}件)`;
+      document.getElementById('pbNextBtn').textContent = `💰 配分・登録 (${nextCount})`;
+      const s1QrBtn = document.getElementById('pbStep1QrBtn');
+      if (s1QrBtn) {
+        s1QrBtn.textContent = `📱 QR生成 (${nextCount})`;
+        s1QrBtn.disabled = (nextCount === 0);
+        s1QrBtn.style.opacity = nextCount === 0 ? '0.45' : '1';
+      }
     }
 
     function pbAddToCart() {
@@ -6480,13 +6645,11 @@
 
       const regBtn = document.getElementById('pbRegBtn');
       if (expCount === 0) {
-        regBtn.disabled = true;
-        regBtn.style.opacity = '0.45';
-        regBtn.textContent = '展開したいブロックの「⚡ 展開・配分」を押してください';
+        regBtn.disabled = true; regBtn.style.opacity = '0.45';
+        regBtn.textContent = '展開後に登録可';
       } else {
-        regBtn.disabled = false;
-        regBtn.style.opacity = '1';
-        regBtn.textContent = `🎫 展開済み${expCount}件を実馬券に登録（計${pbFmtYen(grandTot)}）`;
+        regBtn.disabled = false; regBtn.style.opacity = '1';
+        regBtn.textContent = `🎫 ${expCount}件登録 (${pbFmtYen(grandTot)})`;
       }
     }
 
@@ -6509,6 +6672,8 @@
           betType: blk.betType,
           label: `${blk.methodLabel} (${blk.summary})`,
           tickets: blk.tickets.map((t) => ({ combo: normComboStr(t.comb, blk.betType), stake: Number(t.amount) })),
+          smappySpec: blk.smappySpec || null,
+          smappyCombos: [...blk.combinations],
           manualPayout: null,
           updatedAt: new Date().toISOString(),
         };
@@ -6528,6 +6693,796 @@
       for (const bet of savedList) {
         try { await gasApi('save_my_bet', { bet }); } catch (e) {}
       }
+    }
+
+
+    // =========================================================================
+    // JRAスマッピーQR エンコーダ＆モーダル（実サンプル100%検証済み仕様のみ使用）
+    // SMAPPY_ENCODER_V2_INSTALLED
+    // =========================================================================
+    const SmappyEncoder = (() => {
+      const PLACE_TO_CODE = {
+        '札幌': '01', '函館': '02', '福島': '03', '新潟': '04', '東京': '05',
+        '中山': '06', '中京': '07', '京都': '08', '阪神': '09', '小倉': '10',
+      };
+      const BET_TYPE_TO_CODE = {
+        win: '01', place: '02', umaren: '05', exacta: '06',
+        wide: '07', trio: '08', trifecta: '09',
+      };
+      const CODE_TO_TICKET_NAME = {
+        '01': '単勝', '02': '複勝', '05': '馬連', '06': '馬単',
+        '07': 'ワイド', '08': '3連複', '09': '3連単',
+      };
+      const VERIFIED_KAISAI = {
+        '2026-12-26_中山': ['05', '07'], '2026-12-26_阪神': ['05', '07'],
+        '2026-12-27_中山': ['05', '08'], '2026-12-27_阪神': ['05', '08'],
+        '2027-01-04_中山': ['01', '01'], '2027-01-04_京都': ['01', '01'],
+        '2027-01-05_中山': ['01', '02'], '2027-01-05_京都': ['01', '02'],
+        '2027-01-09_中山': ['01', '03'], '2027-01-09_京都': ['01', '03'],
+        '2027-01-10_中山': ['01', '04'], '2027-01-10_京都': ['01', '04'],
+        '2027-01-11_中山': ['01', '05'], '2027-01-11_京都': ['01', '05'],
+        '2027-01-16_中山': ['01', '06'], '2027-01-16_京都': ['01', '06'],
+        '2027-01-17_中山': ['01', '07'], '2027-01-17_京都': ['01', '07'],
+        '2027-01-23_中山': ['01', '08'], '2027-01-23_京都': ['01', '08'], '2027-01-23_小倉': ['01', '01'],
+        '2027-01-24_中山': ['01', '09'], '2027-01-24_京都': ['01', '09'], '2027-01-24_小倉': ['01', '02'],
+        '2027-01-30_東京': ['01', '01'], '2027-01-30_京都': ['02', '01'], '2027-01-30_小倉': ['01', '03'],
+        '2027-01-31_東京': ['01', '02'], '2027-01-31_京都': ['02', '02'], '2027-01-31_小倉': ['01', '04'],
+      };
+
+      function pad(n, len) {
+        const s = String(n);
+        if (!/^\d+$/.test(s) || s.length > len) throw new Error(`数値桁エラー: ${s} (len=${len})`);
+        return s.padStart(len, '0');
+      }
+
+      function validateHorses(arr, minCount, maxCount) {
+        if (!Array.isArray(arr) || arr.length < minCount || arr.length > maxCount) {
+          throw new Error(`馬番の頭数が不正です (${minCount}〜${maxCount}頭)`);
+        }
+        const set = new Set();
+        for (const h of arr) {
+          if (!Number.isInteger(h) || h < 1 || h > 18) throw new Error(`馬番不正: ${h}`);
+          if (set.has(h)) throw new Error(`重複馬番: ${h}`);
+          set.add(h);
+        }
+        return arr;
+      }
+
+      function validateAmountUnit(amountUnit) {
+        if (!Number.isInteger(amountUnit) || amountUnit < 1 || amountUnit > 9999) {
+          throw new Error('金額は100円〜999,900円(100円単位)のみ対応です');
+        }
+        return amountUnit;
+      }
+
+      function mask24(horses) {
+        const set = new Set(horses || []);
+        let out = '';
+        for (let i = 1; i <= 18; i++) out += set.has(i) ? '1' : '0';
+        return out + '000000';
+      }
+
+      function encodeNormalHorseCode(ticketCode, horses) {
+        let h1 = 0, h2 = 0, h3 = 0;
+        if (ticketCode === '01' || ticketCode === '02') {
+          validateHorses(horses, 1, 1);
+          h1 = horses[0];
+        } else if (ticketCode === '05' || ticketCode === '07') {
+          validateHorses(horses, 2, 2);
+          [h1, h2] = [...horses].sort((a, b) => a - b);
+        } else if (ticketCode === '06') {
+          validateHorses(horses, 2, 2);
+          [h1, h2] = horses;
+        } else if (ticketCode === '08') {
+          validateHorses(horses, 3, 3);
+          [h1, h2, h3] = [...horses].sort((a, b) => a - b);
+        } else if (ticketCode === '09') {
+          validateHorses(horses, 3, 3);
+          [h1, h2, h3] = horses;
+        } else {
+          throw new Error(`未対応券種コード: ${ticketCode}`);
+        }
+        return pad(h1 * 625 + h2 * 25 + h3, 5);
+      }
+
+      function buildCommonHeader(method, raceInfo) {
+        return (
+          pad(method, 2) +
+          pad(raceInfo.venue, 2) +
+          pad(raceInfo.year2, 2) +
+          pad(raceInfo.kai, 2) +
+          pad(raceInfo.day, 2) +
+          pad(raceInfo.mmdd, 4) +
+          pad(raceInfo.race, 2) +
+          '0000'
+        );
+      }
+
+      function encodeNormalBlock(raceInfo, ticketCode, items) {
+        if (!items.length || items.length > 8) throw new Error('通常ブロックは1〜8件です');
+        const header = buildCommonHeader('01', raceInfo);
+        const encSlot = (it) => {
+          if (!it) return '000000000';
+          validateAmountUnit(it.amountUnit);
+          return encodeNormalHorseCode(ticketCode, it.horses) + pad(it.amountUnit, 4);
+        };
+        const g1 = [0, 1, 2, 3].map((i) => encSlot(items[i])).join('');
+        const t2 = items.length > 4 ? pad(ticketCode, 2) : '00';
+        const g2 = [4, 5, 6, 7].map((i) => encSlot(items[i])).join('');
+        const block = header + pad(ticketCode, 2) + g1 + t2 + g2 + '0000000000';
+        if (block.length !== 106) throw new Error(`ブロック長異常: ${block.length}`);
+        return block;
+      }
+
+      function encodeBoxBlock(raceInfo, ticketCode, horses, amountUnit) {
+        if (!['05', '06', '07', '08', '09'].includes(ticketCode)) throw new Error('BOX非対応券種');
+        validateAmountUnit(amountUnit);
+        const minH = (ticketCode === '08' || ticketCode === '09') ? 3 : 2;
+        const sorted = [...validateHorses(horses, minH, 18)].sort((a, b) => a - b);
+        const horseStr = sorted.map((h) => pad(h, 2)).join('').padEnd(36, '0');
+        const block =
+          buildCommonHeader('02', raceInfo) +
+          pad(ticketCode, 2) +
+          horseStr +
+          '0000000000' +
+          pad(amountUnit, 4) +
+          '0'.repeat(34);
+        if (block.length !== 106) throw new Error(`ブロック長異常: ${block.length}`);
+        return block;
+      }
+
+      function encodeNagashiBlock(raceInfo, ticketCode, nagashiType, s1, s2, s3, isMulti, amountUnit) {
+        const allowed = {
+          '05': ['01'], '07': ['01'], '06': ['01'],
+          '08': ['09', '03'], '09': ['09', '03', '05'],
+        };
+        if (!allowed[ticketCode] || !allowed[ticketCode].includes(nagashiType)) {
+          throw new Error(`未検証ながし種別: ${ticketCode}/${nagashiType}`);
+        }
+        if (isMulti && !['06', '09'].includes(ticketCode)) throw new Error('マルチ非対応券種');
+        validateAmountUnit(amountUnit);
+        const block =
+          buildCommonHeader('03', raceInfo) +
+          pad(ticketCode, 2) +
+          pad(nagashiType, 2) +
+          mask24(s1) +
+          mask24(s2) +
+          mask24(s3) +
+          (isMulti ? '2' : '1') +
+          pad(amountUnit, 4) +
+          '00000';
+        if (block.length !== 106) throw new Error(`ブロック長異常: ${block.length}`);
+        return block;
+      }
+
+      function encodeFormationBlock(raceInfo, ticketCode, s1, s2, s3, amountUnit) {
+        if (!['08', '09'].includes(ticketCode)) throw new Error('3連複/3連単以外のフォーメは通常展開を使用します');
+        validateHorses(s1, 1, 18);
+        validateHorses(s2, 1, 18);
+        validateHorses(s3, 1, 18);
+        validateAmountUnit(amountUnit);
+        const block =
+          buildCommonHeader('04', raceInfo) +
+          pad(ticketCode, 2) +
+          '00' +
+          mask24(s1) +
+          mask24(s2) +
+          mask24(s3) +
+          '0' +
+          pad(amountUnit, 4) +
+          '00000';
+        if (block.length !== 106) throw new Error(`ブロック長異常: ${block.length}`);
+        return block;
+      }
+
+      function getJstParts(date) {
+        const jst = new Date(date.getTime() + 9 * 3600 * 1000);
+        return {
+          y: pad(jst.getUTCFullYear(), 4),
+          m: pad(jst.getUTCMonth() + 1, 2),
+          d: pad(jst.getUTCDate(), 2),
+          H: pad(jst.getUTCHours(), 2),
+          M: pad(jst.getUTCMinutes(), 2),
+          S: pad(jst.getUTCSeconds(), 2),
+        };
+      }
+
+      function calcChecksum(strWithoutChecksum) {
+        let sum = 0;
+        for (let i = 0; i < strWithoutChecksum.length; i++) {
+          const code = strWithoutChecksum.charCodeAt(i) - 48;
+          if (code < 0 || code > 9) throw new Error('数字以外の文字が含まれています');
+          sum += code;
+        }
+        return pad(sum, 3);
+      }
+
+      function buildPayload(blocks, opts = {}) {
+        if (!blocks.length || blocks.length > 4) throw new Error('1QRは1〜4ブロックです');
+        const createdDate = opts.createdDate || new Date();
+        const sessionDate = opts.sessionDate || createdDate;
+        const rand2 = pad(opts.rand2 ?? '12', 2);
+
+        const cp = getJstParts(createdDate);
+        const sp = getJstParts(sessionDate);
+        const createdYmdHms = `${cp.y}${cp.m}${cp.d}${cp.H}${cp.M}${cp.S}`;
+        const unix6 = pad(Math.floor(sessionDate.getTime() / 1000) % 1000000, 6);
+        const ddHms = `${sp.d}${sp.H}${sp.M}${sp.S}`;
+        const footer = `${rand2}${unix6}${ddHms}0000`;
+
+        let prefix, bodyPart;
+        if (blocks.length === 1) {
+          prefix = '41';
+          bodyPart = blocks[0] + '0'.repeat(15);
+        } else {
+          prefix = '7' + String(blocks.length);
+          bodyPart = blocks.join('') + '0'.repeat((4 - blocks.length) * 106);
+        }
+        const zeros21 = '0'.repeat(21);
+        const checksum = calcChecksum(prefix + createdYmdHms + zeros21 + bodyPart + footer);
+        const payload = prefix + createdYmdHms + zeros21 + checksum + bodyPart + footer;
+        const expectedLen = blocks.length === 1 ? 181 : 484;
+        if (payload.length !== expectedLen) throw new Error(`総文字数異常: ${payload.length}`);
+        return payload;
+      }
+
+      return {
+        PLACE_TO_CODE, BET_TYPE_TO_CODE, CODE_TO_TICKET_NAME, VERIFIED_KAISAI,
+        encodeNormalBlock, encodeBoxBlock, encodeNagashiBlock, encodeFormationBlock, buildPayload,
+      };
+    })();
+
+    const SMAPPY_KAISAI_STORAGE_KEY = 'keiba_smappy_kaisai_v1';
+    let smappySelectedIds = new Set();
+    let smappyCurrentBets = [];
+    let smappyModalOpts = { allowUnitEdit: false, allowSaveToMyBets: false, unitYen: 100, fromBuilder: false };
+
+    function loadSmappyKaisaiOverrides() {
+      try {
+        const raw = localStorage.getItem(SMAPPY_KAISAI_STORAGE_KEY);
+        const obj = raw ? JSON.parse(raw) : {};
+        return (obj && typeof obj === 'object') ? obj : {};
+      } catch (e) { return {}; }
+    }
+
+    function saveSmappyKaisaiOverride(key, kai, day) {
+      const ov = loadSmappyKaisaiOverrides();
+      ov[key] = [String(kai).padStart(2, '0'), String(day).padStart(2, '0')];
+      try { localStorage.setItem(SMAPPY_KAISAI_STORAGE_KEY, JSON.stringify(ov)); } catch (e) {}
+    }
+
+    function normalizeIsoDate(d) {
+      const digits = String(d || '').replace(/\D/g, '');
+      if (digits.length === 8) return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
+      return String(d || '').trim();
+    }
+
+    function resolveRaceMetaForSmappy(bet) {
+      const aiRace = predStore && predStore.races && predStore.races[bet.raceKey];
+      let date = normalizeIsoDate((aiRace && aiRace.date) || bet.date || '');
+      let place = (aiRace && aiRace.place) || '';
+      let raceNo = Number((aiRace && aiRace.raceNo) || 0);
+      if ((!place || !raceNo) && bet.shortKey) {
+        const m = String(bet.shortKey).match(/(札幌|函館|福島|新潟|東京|中山|中京|京都|阪神|小倉)\s*(\d{1,2})R/);
+        if (m) {
+          if (!place) place = m[1];
+          if (!raceNo) raceNo = Number(m[2]);
+        }
+      }
+      const venue = SmappyEncoder.PLACE_TO_CODE[place] || '';
+      const digits = date.replace(/\D/g, '');
+      const year2 = digits.length === 8 ? digits.slice(2, 4) : '';
+      const mmdd = digits.length === 8 ? digits.slice(4, 8) : '';
+      const kaisaiKey = `${date}_${place}`;
+      return { date, place, venue, raceNo, year2, mmdd, kaisaiKey };
+    }
+
+    function getKaisaiPair(kaisaiKey) {
+      const ov = loadSmappyKaisaiOverrides();
+      if (ov[kaisaiKey] && ov[kaisaiKey].length === 2) {
+        return { kai: ov[kaisaiKey][0], day: ov[kaisaiKey][1], source: 'manual' };
+      }
+      if (SmappyEncoder.VERIFIED_KAISAI[kaisaiKey]) {
+        const [kai, day] = SmappyEncoder.VERIFIED_KAISAI[kaisaiKey];
+        return { kai, day, source: 'verified' };
+      }
+      return { kai: '', day: '', source: 'missing' };
+    }
+
+    function toggleSmappySelect(id) {
+      if (smappySelectedIds.has(id)) smappySelectedIds.delete(id);
+      else smappySelectedIds.add(id);
+      renderSmappyBatchBar();
+    }
+
+    function clearSmappySelect() {
+      smappySelectedIds.clear();
+      renderMyBetsTab();
+    }
+
+    function renderSmappyBatchBar() {
+      const bar = document.getElementById('mbQrBatchBar');
+      if (!bar) return;
+      const validSet = new Set((myBetsStore || []).map((b) => b.id));
+      for (const id of [...smappySelectedIds]) {
+        if (!validSet.has(id)) smappySelectedIds.delete(id);
+      }
+      const n = smappySelectedIds.size;
+      bar.classList.toggle('hidden', n === 0);
+      if (n > 0) {
+        const selBets = myBetsStore.filter((b) => smappySelectedIds.has(b.id));
+        const sumYen = selBets.reduce((s, b) => s + (b.tickets || []).reduce((a, t) => a + Number(t.stake || 0), 0), 0);
+        bar.innerHTML = `
+          <span>選択中: ${n}件（計 ${pbFmtYen(sumYen)}）</span>
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="smappy-mini-btn" onclick="clearSmappySelect()">解除</button>
+            <button type="button" class="qbtn q-smappy" onclick="openSmappyForMyBetIds([...smappySelectedIds])">📱 まとめQR生成</button>
+          </div>`;
+      }
+    }
+
+    function openSmappyForMyBetIds(ids) {
+      const idSet = new Set(ids || []);
+      const targets = (myBetsStore || []).filter((b) => idSet.has(b.id) && b.betType !== 'other');
+      if (!targets.length) {
+        showToast('QR対応の実馬券がありません（その他券種は非対応）');
+        return;
+      }
+      openSmappyModal(
+        targets,
+        targets.length === 1 ? `📱 スマッピーQR：${targets[0].shortKey}` : `📱 スマッピーまとめQR（${targets.length}件）`,
+        { allowUnitEdit: false, allowSaveToMyBets: false, fromBuilder: false }
+      );
+    }
+
+    function openSmappyForUnsettledMyBets() {
+      const curDate = selectedDate || (document.getElementById('dateSelect') && document.getElementById('dateSelect').value) || '';
+      const targets = (myBetsStore || []).filter((b) => {
+        if (b.betType === 'other') return false;
+        if (myBetsScope !== 'all' && curDate && b.date !== curDate) return false;
+        const ev = evalMyBetRecord(b);
+        return !ev.settled;
+      });
+      if (!targets.length) {
+        showToast('結果待ち（未確定）の実馬券がありません');
+        return;
+      }
+      openSmappyModal(targets, `📱 未確定まとめQR（${targets.length}件）`, { allowUnitEdit: false, allowSaveToMyBets: false, fromBuilder: false });
+    }
+
+    function pbQuickQrStep1() {
+      const aiRace = predStore && predStore.races && predStore.races[pb.raceKey];
+      if (!aiRace) { showToast('レース情報が見つかりません'); return; }
+      const res = pbComputeCombinations();
+      const blocksToUse = [...pb.cart];
+      if (res.combinations.length > 0) {
+        blocksToUse.push(pbMakeBlock(res));
+      }
+      if (!blocksToUse.length) {
+        showToast('馬番を選択してください');
+        return;
+      }
+      const betList = blocksToUse.map((blk, idx) => {
+        const unit = (blk.expanded && blk.tickets.length) ? null : (Number(blk.flatUnit) || 100);
+        const tickets = (blk.expanded && blk.tickets.length)
+          ? blk.tickets.map((t) => ({ combo: normComboStr(t.comb, blk.betType), stake: Number(t.amount) }))
+          : blk.combinations.map((c) => ({ combo: normComboStr(c, blk.betType), stake: unit }));
+        return {
+          id: `pb_s1_${idx}`,
+          raceKey: pb.raceKey,
+          date: aiRace.date,
+          shortKey: aiRace.shortKey,
+          betType: blk.betType,
+          label: `${blk.methodLabel} (${blk.summary})`,
+          tickets,
+          smappySpec: blk.smappySpec || null,
+          smappyCombos: [...blk.combinations],
+        };
+      });
+      const allUniform = betList.every((b) => b.tickets.length && b.tickets.every((t) => t.stake === betList[0].tickets[0].stake));
+      openSmappyModal(
+        betList,
+        `📱 スマッピーQR：${aiRace.shortKey}（${betList.length}件）`,
+        { allowUnitEdit: allUniform, allowSaveToMyBets: true, unitYen: allUniform ? betList[0].tickets[0].stake : 100, fromBuilder: true }
+      );
+    }
+
+    function openSmappyFromProBuilder() {
+      const aiRace = predStore && predStore.races && predStore.races[pb.raceKey];
+      if (!aiRace) { showToast('レース情報が見つかりません'); return; }
+      if (!pb.blocks || !pb.blocks.length) {
+        showToast('買い目ブロックがありません');
+        return;
+      }
+      pb.blocks.forEach((blk, idx) => {
+        if (!blk.expanded || !blk.tickets || !blk.tickets.length) {
+          pbExpandBlock(idx);
+        }
+      });
+      const betList = pb.blocks.filter((b) => b.tickets && b.tickets.length).map((blk, idx) => ({
+        id: `pb_s2_${idx}`,
+        raceKey: pb.raceKey,
+        date: aiRace.date,
+        shortKey: aiRace.shortKey,
+        betType: blk.betType,
+        label: `${blk.methodLabel} (${blk.summary})`,
+        tickets: blk.tickets.map((t) => ({ combo: normComboStr(t.comb, blk.betType), stake: Number(t.amount) })),
+        smappySpec: blk.smappySpec || null,
+        smappyCombos: [...blk.combinations],
+      }));
+      if (!betList.length) { showToast('有効な買い目がありません'); return; }
+      openSmappyModal(
+        betList,
+        `📱 スマッピーQR：${aiRace.shortKey}（${betList.length}ブロック）`,
+        { allowUnitEdit: false, allowSaveToMyBets: true, fromBuilder: true }
+      );
+    }
+
+    function openSmappyFromLegacyForm() {
+      const rk = document.getElementById('mbRaceSelect') && document.getElementById('mbRaceSelect').value;
+      const aiRace = predStore && predStore.races && predStore.races[rk];
+      if (!rk || !aiRace) { showToast('対象レースを選択してください'); return; }
+      const betType = document.getElementById('mbBetType').value;
+      if (betType === 'other') { showToast('その他券種はQR非対応です'); return; }
+      const label = (document.getElementById('mbLabel').value || '').trim();
+      const tickets = [];
+      document.querySelectorAll('#mbTicketRows .mb-tk-row').forEach((row) => {
+        const rawC = row.querySelector('input[type="text"]').value.trim();
+        const st = Number(row.querySelector('input[type="number"]').value || 0);
+        if (rawC && st > 0) tickets.push({ combo: normComboStr(rawC, betType), stake: st });
+      });
+      if (!tickets.length) { showToast('買い目を1点以上入力してください'); return; }
+      openSmappyModal([{
+        id: 'legacy_tmp',
+        raceKey: rk,
+        date: aiRace.date,
+        shortKey: aiRace.shortKey,
+        betType,
+        label: label || BET_TYPE_LABELS[betType] || betType,
+        tickets,
+        smappySpec: null,
+        smappyCombos: null,
+      }], `📱 スマッピーQR：${aiRace.shortKey}`, { allowUnitEdit: false, allowSaveToMyBets: false, fromBuilder: false });
+    }
+
+    function setSmappyQuickUnit(yen) {
+      const v = Math.floor(Number(yen) / 100) * 100;
+      if (!Number.isInteger(v) || v < 100 || v > 999900) {
+        showToast('金額は100円〜999,900円(100円単位)で指定してください');
+        return;
+      }
+      smappyModalOpts.unitYen = v;
+      smappyCurrentBets.forEach((b) => {
+        (b.tickets || []).forEach((t) => { t.stake = v; });
+      });
+      renderSmappyModalContent();
+    }
+
+    async function saveSmappyCurrentBetsToMyBets() {
+      if (!smappyCurrentBets.length) return;
+      const savedList = [];
+      smappyCurrentBets.forEach((src, idx) => {
+        const bet = {
+          id: `mb_${Date.now()}_${idx}_${Math.floor(Math.random() * 1000)}`,
+          raceKey: src.raceKey,
+          date: src.date,
+          shortKey: src.shortKey,
+          betType: src.betType,
+          label: src.label,
+          tickets: (src.tickets || []).map((t) => ({ combo: t.combo, stake: Number(t.stake) })),
+          smappySpec: src.smappySpec || null,
+          smappyCombos: src.smappyCombos ? [...src.smappyCombos] : null,
+          manualPayout: null,
+          updatedAt: new Date().toISOString(),
+        };
+        myBetsStore.unshift(bet);
+        savedList.push(bet);
+      });
+      saveMyBetsLocal();
+      updateMyBetNavBadge();
+      smappyModalOpts.allowSaveToMyBets = false;
+      const saveWrap = document.getElementById('smappySaveWrap');
+      if (saveWrap) saveWrap.classList.add('hidden');
+      if (smappyModalOpts.fromBuilder) {
+        pb.cart = [];
+        pb.blocks = [];
+        clearPbSel();
+      }
+      renderRaceViews();
+      if (!document.getElementById('tab-mybets').classList.contains('hidden')) renderMyBetsTab();
+      showToast(`実馬券を${savedList.length}件保存しました`);
+      for (const bet of savedList) {
+        try { await gasApi('save_my_bet', { bet }); } catch (e) {}
+      }
+    }
+
+    function openSmappyModal(betList, title, opts = {}) {
+      smappyCurrentBets = betList || [];
+      smappyModalOpts = {
+        allowUnitEdit: Boolean(opts.allowUnitEdit),
+        allowSaveToMyBets: Boolean(opts.allowSaveToMyBets),
+        unitYen: Number(opts.unitYen || 100),
+        fromBuilder: Boolean(opts.fromBuilder),
+      };
+      document.getElementById('smappyModalTitle').textContent = title || '📱 JRAスマッピー投票用QR';
+      document.getElementById('smappySelfTestOut').textContent = '';
+      const saveWrap = document.getElementById('smappySaveWrap');
+      if (saveWrap) saveWrap.classList.toggle('hidden', !smappyModalOpts.allowSaveToMyBets);
+      document.getElementById('smappyQrModal').classList.remove('hidden');
+      renderSmappyModalContent();
+    }
+
+    function closeSmappyModal() {
+      document.getElementById('smappyQrModal').classList.add('hidden');
+    }
+
+    function onSmappyKaisaiInput(kaisaiKey) {
+      const kInp = document.querySelector(`input[data-sk-kai="${kaisaiKey}"]`);
+      const dInp = document.querySelector(`input[data-sk-day="${kaisaiKey}"]`);
+      if (!kInp || !dInp) return;
+      const kv = parseInt(kInp.value, 10);
+      const dv = parseInt(dInp.value, 10);
+      if (Number.isInteger(kv) && kv >= 1 && kv <= 12 && Number.isInteger(dv) && dv >= 1 && dv <= 12) {
+        saveSmappyKaisaiOverride(kaisaiKey, kv, dv);
+        renderSmappyModalContent();
+        showToast(`${kaisaiKey.replace('_', ' ')} を ${kv}回${dv}日 で保存しました`);
+      } else {
+        showToast('回・日は 1〜12 の数字で入力してください');
+      }
+    }
+
+    function canUseCompactSmappySpec(bet) {
+      if (!bet.smappySpec || !Array.isArray(bet.smappyCombos) || !Array.isArray(bet.tickets)) return false;
+      if (bet.tickets.length < 2 || bet.tickets.length !== bet.smappyCombos.length) return false;
+      const firstStake = Number(bet.tickets[0].stake);
+      if (!Number.isInteger(firstStake) || firstStake < 100 || firstStake % 100 !== 0 || firstStake > 999900) return false;
+      if (!bet.tickets.every((t) => Number(t.stake) === firstStake)) return false;
+      const curSet = new Set(bet.tickets.map((t) => normComboStr(t.combo, bet.betType)));
+      if (curSet.size !== bet.smappyCombos.length) return false;
+      return bet.smappyCombos.every((c) => curSet.has(normComboStr(c, bet.betType)));
+    }
+
+    function compileBetsToSmappyBlocks(betList) {
+      const compiled = [];
+      const normalGroups = new Map();
+
+      for (const bet of betList) {
+        const meta = resolveRaceMetaForSmappy(bet);
+        const ticketCode = SmappyEncoder.BET_TYPE_TO_CODE[bet.betType];
+        if (!ticketCode) throw new Error(`未対応券種が含まれています: ${bet.betType}`);
+        if (!meta.venue || !meta.year2 || !meta.mmdd || !meta.raceNo) {
+          throw new Error(`開催情報が不足しています: ${bet.shortKey || bet.raceKey}`);
+        }
+        const kp = getKaisaiPair(meta.kaisaiKey);
+        if (!kp.kai || !kp.day) {
+          throw new Error(`KAISAI_MISSING:${meta.kaisaiKey}`);
+        }
+        const raceInfo = {
+          venue: meta.venue, year2: meta.year2, kai: kp.kai, day: kp.day,
+          mmdd: meta.mmdd, race: String(meta.raceNo).padStart(2, '0'),
+        };
+
+        if (canUseCompactSmappySpec(bet)) {
+          const sp = bet.smappySpec;
+          const unit = Number(bet.tickets[0].stake) / 100;
+          const pts = bet.tickets.length;
+          const yen = pts * unit * 100;
+          let bStr = '';
+          if (sp.kind === 'box') {
+            bStr = SmappyEncoder.encodeBoxBlock(raceInfo, ticketCode, sp.horses, unit);
+          } else if (sp.kind === 'nagashi') {
+            bStr = SmappyEncoder.encodeNagashiBlock(raceInfo, ticketCode, sp.nagashiType, sp.s1, sp.s2, sp.s3, Boolean(sp.isMulti), unit);
+          } else if (sp.kind === 'formation') {
+            bStr = SmappyEncoder.encodeFormationBlock(raceInfo, ticketCode, sp.s1, sp.s2, sp.s3, unit);
+          }
+          if (bStr) {
+            compiled.push({
+              blockStr: bStr,
+              desc: `${meta.place}${meta.raceNo}R ${SmappyEncoder.CODE_TO_TICKET_NAME[ticketCode]} ${bet.label || sp.kind}（${pts}点×${unit * 100}円＝${pbFmtYen(yen)}）`,
+              points: pts,
+              yen,
+            });
+            continue;
+          }
+        }
+
+        const gKey = `${meta.kaisaiKey}_${raceInfo.race}_${ticketCode}`;
+        if (!normalGroups.has(gKey)) {
+          normalGroups.set(gKey, { raceInfo, place: meta.place, raceNo: meta.raceNo, ticketCode, items: [] });
+        }
+        const grp = normalGroups.get(gKey);
+        for (const t of (bet.tickets || [])) {
+          const stake = Number(t.stake || 0);
+          if (!Number.isInteger(stake) || stake < 100 || stake % 100 !== 0 || stake > 999900) {
+            throw new Error(`金額エラー (${bet.shortKey} ${t.combo}: ${stake}円)`);
+          }
+          const horses = String(t.combo || '').split('-').map((x) => parseInt(x, 10)).filter((n) => !isNaN(n));
+          grp.items.push({ horses, combo: t.combo, amountUnit: stake / 100, yen: stake });
+        }
+      }
+
+      for (const grp of normalGroups.values()) {
+        for (let i = 0; i < grp.items.length; i += 8) {
+          const chunk = grp.items.slice(i, i + 8);
+          const bStr = SmappyEncoder.encodeNormalBlock(grp.raceInfo, grp.ticketCode, chunk);
+          const yen = chunk.reduce((s, it) => s + it.yen, 0);
+          const preview = chunk.map((it) => `${it.combo}(${it.yen}円)`).join(' / ');
+          compiled.push({
+            blockStr: bStr,
+            desc: `${grp.place}${grp.raceNo}R ${SmappyEncoder.CODE_TO_TICKET_NAME[grp.ticketCode]} 通常${chunk.length}点（計${pbFmtYen(yen)}）：${preview}`,
+            points: chunk.length,
+            yen,
+          });
+        }
+      }
+      return compiled;
+    }
+
+    function drawSmappyQrCanvas(canvas, payload) {
+      if (typeof qrcode !== 'function') {
+        throw new Error('QR生成ライブラリ(qrcode.min.js)の読込に失敗しました。再読み込みしてください。');
+      }
+      const qr = qrcode(0, 'L');
+      qr.addData(payload, 'Numeric');
+      qr.make();
+      const count = qr.getModuleCount();
+      const quiet = 4;
+      const scale = count > 45 ? 4 : 6;
+      const size = (count + quiet * 2) * scale;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = '#000000';
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+        }
+      }
+      return { version: (count - 17) / 4, modules: count };
+    }
+
+    function renderSmappyModalContent() {
+      const unitBar = document.getElementById('smappyUnitBar');
+      const kaisaiBox = document.getElementById('smappyKaisaiBox');
+      const sumBanner = document.getElementById('smappySummaryBanner');
+      const qrArea = document.getElementById('smappyQrArea');
+      if (!kaisaiBox || !sumBanner || !qrArea) return;
+
+      if (unitBar) {
+        unitBar.classList.toggle('hidden', !smappyModalOpts.allowUnitEdit);
+        if (smappyModalOpts.allowUnitEdit) {
+          const curU = smappyModalOpts.unitYen || 100;
+          const presets = [100, 200, 300, 500, 1000];
+          unitBar.innerHTML = `
+            <div style="font-weight:800;color:#312e81;">💰 1点あたりの購入金額（タップで即QR再生成）</div>
+            <div class="smappy-unit-pills">
+              ${presets.map((v) => `<button type="button" class="smappy-unit-pill ${curU === v ? 'active' : ''}" onclick="setSmappyQuickUnit(${v})">${v}円</button>`).join('')}
+              <input type="number" inputmode="numeric" step="100" min="100" max="999900" value="${curU}" onchange="setSmappyQuickUnit(this.value)" style="width:74px;padding:4px 6px;font-size:13px;font-weight:800;text-align:right;border-radius:7px;">
+              <span style="font-size:11px;color:#475569;font-weight:700;">円/点</span>
+            </div>`;
+        }
+      }
+
+      const uniqueKaisai = new Map();
+      smappyCurrentBets.forEach((b) => {
+        const m = resolveRaceMetaForSmappy(b);
+        if (m.date && m.place && !uniqueKaisai.has(m.kaisaiKey)) {
+          uniqueKaisai.set(m.kaisaiKey, { date: m.date, place: m.place, ...getKaisaiPair(m.kaisaiKey) });
+        }
+      });
+
+      let hasMissing = false;
+      const kRows = [...uniqueKaisai.entries()].map(([key, info]) => {
+        if (!info.kai || !info.day) hasMissing = true;
+        const badge = info.source === 'verified'
+          ? '<span class="tag tag-green">公式確認済</span>'
+          : (info.source === 'manual' ? '<span class="tag tag-blue">手動保存済</span>' : '<span class="tag tag-red">未設定</span>');
+        return `
+          <div class="smappy-kaisai-row">
+            <div><b>${esc(info.date)} ${esc(info.place)}</b> ${badge}</div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <input type="number" inputmode="numeric" min="1" max="12" class="smappy-k-inp" data-sk-kai="${esc(key)}" value="${esc(info.kai ? Number(info.kai) : '')}" placeholder="回">
+              <span>回</span>
+              <input type="number" inputmode="numeric" min="1" max="12" class="smappy-k-inp" data-sk-day="${esc(key)}" value="${esc(info.day ? Number(info.day) : '')}" placeholder="日">
+              <span>日</span>
+              <button type="button" class="smappy-mini-btn" onclick="onSmappyKaisaiInput('${esc(key)}')">適用</button>
+            </div>
+          </div>`;
+      }).join('');
+      kaisaiBox.innerHTML = `<div style="font-weight:800;margin-bottom:4px;color:#334155;">📅 開催回・開催日（代替開催時はここで変更可）</div>${kRows}`;
+
+      if (hasMissing) {
+        sumBanner.innerHTML = '<div class="banner banner-danger">⛔ 開催回・開催日が未登録の日付です。誤発券防止のため、上の欄にJRA公式の「○回・○日」を入力して「適用」を押してください。</div>';
+        qrArea.innerHTML = '';
+        return;
+      }
+
+      try {
+        const compiled = compileBetsToSmappyBlocks(smappyCurrentBets);
+        const totalPts = compiled.reduce((s, c) => s + c.points, 0);
+        const totalYen = compiled.reduce((s, c) => s + c.yen, 0);
+        const qrChunks = [];
+        for (let i = 0; i < compiled.length; i += 4) qrChunks.push(compiled.slice(i, i + 4));
+
+        sumBanner.innerHTML = `
+          <div class="banner banner-info" style="margin-bottom:10px;">
+            合計 <b>${totalPts}点 / ${pbFmtYen(totalYen)}</b>（${compiled.length}ブロック → QR ${qrChunks.length}枚${qrChunks.length > 1 ? 'に安全分割' : ''}）
+          </div>`;
+
+        qrArea.innerHTML = '';
+        const now = new Date();
+        qrChunks.forEach((chunk, qIdx) => {
+          const payload = SmappyEncoder.buildPayload(chunk.map((c) => c.blockStr), {
+            createdDate: now, sessionDate: now, rand2: '12',
+          });
+          const chunkYen = chunk.reduce((s, c) => s + c.yen, 0);
+          const chunkPts = chunk.reduce((s, c) => s + c.points, 0);
+
+          const card = document.createElement('div');
+          card.className = 'smappy-qr-card';
+          const head = document.createElement('div');
+          head.style.cssText = 'font-size:13px;font-weight:800;color:#0f172a;';
+          head.textContent = `QR ${qIdx + 1} / ${qrChunks.length}（${chunkPts}点・${pbFmtYen(chunkYen)}）`;
+          card.appendChild(head);
+
+          const canvas = document.createElement('canvas');
+          const meta = drawSmappyQrCanvas(canvas, payload);
+
+          const metaDiv = document.createElement('div');
+          metaDiv.className = 'smappy-qr-meta';
+          metaDiv.textContent = `Ver.${meta.version} (${meta.modules}×${meta.modules}) / ECC-L / ${payload.length}桁 / ${chunk.length}ブロック`;
+          card.appendChild(metaDiv);
+          card.appendChild(canvas);
+
+          const itemsDiv = document.createElement('div');
+          itemsDiv.className = 'smappy-qr-items';
+          itemsDiv.innerHTML = chunk.map((c, ci) => `<div><b>(${ci + 1})</b> ${esc(c.desc)}</div>`).join('');
+          card.appendChild(itemsDiv);
+
+          const det = document.createElement('details');
+          det.style.cssText = 'margin-top:6px;text-align:left;font-size:11px;';
+          det.innerHTML = `<summary style="cursor:pointer;color:#64748b;font-weight:700;">生データ文字列を表示</summary><div class="smappy-raw-box">${esc(payload)}</div>`;
+          card.appendChild(det);
+
+          qrArea.appendChild(card);
+        });
+      } catch (err) {
+        sumBanner.innerHTML = `<div class="banner banner-danger">QR生成エラー: ${esc(err.message)}</div>`;
+        qrArea.innerHTML = '';
+      }
+    }
+
+    function runSmappySelfTestInModal() {
+      const out = document.getElementById('smappySelfTestOut');
+      const r6 = { venue: '06', year2: '26', kai: '05', day: '07', mmdd: '1226', race: '06' };
+      const rH1 = { venue: '09', year2: '26', kai: '05', day: '07', mmdd: '1226', race: '01' };
+      const jst = (iso) => new Date(iso + '+09:00');
+      const tests = [
+        ['単勝1件', '4120261225184856000000000000000000000178010626050712260600000100625000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012192135251848550000',
+          () => SmappyEncoder.buildPayload([SmappyEncoder.encodeNormalBlock(r6, '01', [{ horses: [1], amountUnit: 1 }])], { createdDate: jst('2026-12-25T18:48:56'), sessionDate: jst('2026-12-25T18:48:55'), rand2: '12' })],
+        ['複勝5件(4+1)', '4120261225203108000000000000000000000214010626050712260600000200625000101250000101875000102500000102031250001000000000000000000000000000000000000000000000000000017198238252030380000',
+          () => SmappyEncoder.buildPayload([SmappyEncoder.encodeNormalBlock(r6, '02', [1,2,3,4,5].map((h) => ({ horses: [h], amountUnit: 1 })))], { createdDate: jst('2026-12-25T20:31:08'), sessionDate: jst('2026-12-25T20:30:38'), rand2: '17' })],
+        ['ワイドBOX', '4120261225191503000000000000000000000158020626050712260600000701020300000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000006193703251915030000',
+          () => SmappyEncoder.buildPayload([SmappyEncoder.encodeBoxBlock(r6, '07', [1,2,3], 1)], { createdDate: jst('2026-12-25T19:15:03'), sessionDate: jst('2026-12-25T19:15:03'), rand2: '06' })],
+        ['3連単軸1マルチ', '4120261225191708000000000000000000000190030626050712260600000909100000000000000000000000011000000000000000000000011000000000000000000000200010000000000000000000005193827251917070000',
+          () => SmappyEncoder.buildPayload([SmappyEncoder.encodeNagashiBlock(r6, '09', '09', [1], [2,3], [2,3], true, 1)], { createdDate: jst('2026-12-25T19:17:08'), sessionDate: jst('2026-12-25T19:17:07'), rand2: '05' })],
+        ['3連複フォーメ', '4120261225194847000000000000000000000197040626050712260600000800100000000000000000000000011000000000000000000000011110000000000000000000000010000000000000000000005195727251948470000',
+          () => SmappyEncoder.buildPayload([SmappyEncoder.encodeFormationBlock(r6, '08', [1], [2,3], [2,3,4,5], 1)], { createdDate: jst('2026-12-25T19:48:47'), sessionDate: jst('2026-12-25T19:48:47'), rand2: '05' })],
+        ['阪神1R 3連複軸2(1000円)', '4120261225232127000000000000000000000150030926050712260100000803000100000000000000000000000000000100000000000000000000000001110000000000100100000000000000000000014208463252321030000',
+          () => SmappyEncoder.buildPayload([SmappyEncoder.encodeNagashiBlock(rH1, '08', '03', [4], [10], [12,13,14], false, 10)], { createdDate: jst('2026-12-25T23:21:27'), sessionDate: jst('2026-12-25T23:21:03'), rand2: '14' })],
+        ['単勝10件(8+2)', '72202612251954490000000000000000000003570106260507122606000001006250001012500001018750001025000001010312500010375000010437500010500000010000000000010626050712260600000105625000106250000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000016195933251952130000',
+          () => SmappyEncoder.buildPayload([SmappyEncoder.encodeNormalBlock(r6, '01', [1,2,3,4,5,6,7,8].map((h) => ({ horses: [h], amountUnit: 1 }))), SmappyEncoder.encodeNormalBlock(r6, '01', [9,10].map((h) => ({ horses: [h], amountUnit: 1 })))], { createdDate: jst('2026-12-25T19:54:49'), sessionDate: jst('2026-12-25T19:52:13'), rand2: '16' })],
+      ];
+      let ok = 0;
+      const lines = tests.map(([name, exp, fn]) => {
+        const pass = fn() === exp;
+        if (pass) ok++;
+        return `${pass ? '✅' : '❌'} ${name}`;
+      });
+      out.innerHTML = `<b>${ok}/${tests.length} 完全一致</b><br>` + lines.join(' ｜ ');
     }
 
   </script>

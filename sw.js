@@ -1,5 +1,5 @@
-const CACHE_NAME = 'keiba-pwa-20261224224700';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'keiba-pwa-20261226020000';
+const ASSETS = ['./', './index.html', './qrcode.min.js', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).catch(() => {}));
