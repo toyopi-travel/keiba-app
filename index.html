@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="JRA予想v13">
@@ -18,7 +18,7 @@
       --accent: #0e9f6e; --danger: #e02424; --warn: #d97706; --purple: #7e3af2;
       --text: #1f2937; --muted: #6b7280; --border: #e5e7eb;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
     html, body {
       margin: 0; padding: 0; width: 100%; max-width: 100%;
       overflow-x: hidden;
@@ -1060,6 +1060,13 @@
       word-break: break-all; background: #f1f5f9; color: #0f172a;
       padding: 7px; border-radius: 6px; margin-top: 6px; text-align: left;
       max-height: 96px; overflow: auto;
+    }
+
+    /* NO_DOUBLE_TAP_ZOOM */
+    button, a, label, .pill, .rchip, .bnav-item, .vtab, .pb-chk, .pb-rad, .pb-step-btn, .pb-bt-pill, .pb-seg-btn {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
     }
   </style>
 </head>
@@ -3442,7 +3449,15 @@
         const diffHtml = !ev.settled
           ? `投資 ${ev.cost.toLocaleString()}円`
           : `投資 ${ev.cost.toLocaleString()}円 → <b class="${diff >= 0 ? 'aist-plus' : 'aist-minus'}">${diff >= 0 ? '+' : ''}${diff.toLocaleString()}円</b>`;
-        const chips = (b.tickets || []).map((t) => {
+        const chips = [...(b.tickets || [])].sort((x, y) => {
+          const px = String(x.combo || '').split('-').map(Number);
+          const py = String(y.combo || '').split('-').map(Number);
+          for (let i = 0; i < Math.max(px.length, py.length); i++) {
+            const d = (px[i] || 0) - (py[i] || 0);
+            if (d !== 0) return d;
+          }
+          return 0;
+        }).map((t) => {
           const hp = ev.hitCombos[t.combo] || 0;
           return `<span class="mb-chip ${hp > 0 ? 'hit' : ''}">${esc(t.combo)} (${Number(t.stake).toLocaleString()}円${hp > 0 ? ' → ' + hp.toLocaleString() + '円' : ''})</span>`;
         }).join('');
@@ -6124,6 +6139,18 @@
       return { betType: bt, methodLabel, summary, combinations: combos, smappySpec };
     }
 
+    function pbSortCombos(arr) {
+      return [...(arr || [])].sort((a, b) => {
+        const pa = String(a).split('-').map(Number);
+        const pb2 = String(b).split('-').map(Number);
+        for (let i = 0; i < Math.max(pa.length, pb2.length); i++) {
+          const d = (pa[i] || 0) - (pb2[i] || 0);
+          if (d !== 0) return d;
+        }
+        return 0;
+      });
+    }
+
     function pbMakeBlock(res) {
       const pts = res.combinations.length;
       return {
@@ -6131,7 +6158,7 @@
         betType: res.betType,
         methodLabel: res.methodLabel,
         summary: res.summary,
-        combinations: [...res.combinations],
+        combinations: pbSortCombos(res.combinations),
         smappySpec: res.smappySpec || null,
         allocMode: 'auto',
         budget: Math.max(1000, pts * 100),
@@ -6192,21 +6219,21 @@
       let blk = null;
       if (kind === 'w_hit' && plan) {
         const tix = plan.hit.wide.tickets.map((t) => `${Math.min(t.pair[0], t.pair[1])}-${Math.max(t.pair[0], t.pair[1])}`);
-        blk = pbMakeBlock({ betType: 'wide', methodLabel: '🎯的中ワイド', summary: plan.hit.wide.cols.map((c) => c.umas.join(',')).join(' - '), combinations: tix });
+        blk = pbMakeBlock({ betType: 'wide', methodLabel: '🎯的中ワイド', summary: plan.hit.wide.cols.map((c) => [...c.umas].sort((a, b) => a - b).join(',')).join(' - '), combinations: tix });
       } else if (kind === 't_hit' && plan) {
         const tix = plan.hit.trio.tickets.map((t) => [...t].sort((a, b) => a - b).join('-'));
         const cs = plan.hit.trio.cols;
-        blk = pbMakeBlock({ betType: 'trio', methodLabel: '🎯的中3連複', summary: cs.map((c) => c.umas.join(',')).join(' - '), combinations: tix, smappySpec: { kind: 'formation', s1: [...cs[0].umas], s2: [...cs[1].umas], s3: [...cs[2].umas] } });
+        blk = pbMakeBlock({ betType: 'trio', methodLabel: '🎯的中3連複', summary: cs.map((c) => [...c.umas].sort((a, b) => a - b).join(',')).join(' - '), combinations: tix, smappySpec: { kind: 'formation', s1: [...cs[0].umas], s2: [...cs[1].umas], s3: [...cs[2].umas] } });
       } else if (kind === 'w_pay' && plan) {
         const tix = plan.pay.wide.tickets.map((t) => `${Math.min(t.pair[0], t.pair[1])}-${Math.max(t.pair[0], t.pair[1])}`);
         const cs = plan.pay.wide.cols;
-        blk = pbMakeBlock({ betType: 'wide', methodLabel: '💎配当ワイド', summary: cs.map((c) => c.umas.join(',')).join(' - '), combinations: tix, smappySpec: { kind: 'nagashi', nagashiType: '01', s1: [...cs[0].umas], s2: [...cs[1].umas], s3: [], isMulti: false } });
+        blk = pbMakeBlock({ betType: 'wide', methodLabel: '💎配当ワイド', summary: cs.map((c) => [...c.umas].sort((a, b) => a - b).join(',')).join(' - '), combinations: tix, smappySpec: { kind: 'nagashi', nagashiType: '01', s1: [...cs[0].umas], s2: [...cs[1].umas], s3: [], isMulti: false } });
       } else if (kind === 't_pay' && plan) {
         const tix = plan.pay.trio.tickets.map((t) => [...t].sort((a, b) => a - b).join('-'));
         const cs = plan.pay.trio.cols;
-        blk = pbMakeBlock({ betType: 'trio', methodLabel: '💎配当3連複', summary: cs.map((c) => c.umas.join(',')).join(' - '), combinations: tix, smappySpec: { kind: 'formation', s1: [...cs[0].umas], s2: [...cs[1].umas], s3: [...cs[2].umas] } });
+        blk = pbMakeBlock({ betType: 'trio', methodLabel: '💎配当3連複', summary: cs.map((c) => [...c.umas].sort((a, b) => a - b).join(',')).join(' - '), combinations: tix, smappySpec: { kind: 'formation', s1: [...cs[0].umas], s2: [...cs[1].umas], s3: [...cs[2].umas] } });
       } else if (kind === 'win_ev') {
-        const umas = getWinEvPicksForStats(aiRace).map(String);
+        const umas = getWinEvPicksForStats(aiRace).sort((a, b) => a - b).map(String);
         if (!umas.length) { showToast('単勝EV候補がありません'); openProBuilder(raceKey, null, false); return; }
         blk = pbMakeBlock({ betType: 'win', methodLabel: '🔥単勝EV', summary: umas.join(','), combinations: umas });
       }
@@ -6522,6 +6549,7 @@
     function pbExpandBlock(idx) {
       const blk = pb.blocks[idx];
       if (!blk) return;
+      blk.combinations = pbSortCombos(blk.combinations);
       blk.tickets = blk.combinations.map((c) => ({
         comb: c,
         odds: pbEstimateOdds(pb.raceKey, blk.betType, c),
