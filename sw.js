@@ -1,4 +1,4 @@
-const CACHE_NAME = 'keiba-pwa-20261226021627';
+const CACHE_NAME = 'keiba-pwa-20261226021932';
 const ASSETS = ['./', './index.html', './qrcode.min.js', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -18,7 +18,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-store' })
       .then((res) => {
         const clone = res.clone();
         caches.open(CACHE_NAME).then((c) => c.put(e.request, clone)).catch(() => {});
