@@ -3428,7 +3428,39 @@
       if (!kpiEl || !listEl) return;
 
       const curDate = selectedDate || (document.getElementById('dateSelect') && document.getElementById('dateSelect').value) || '';
-      const filtered = myBetsStore.filter((b) => myBetsScope === 'all' || !curDate || b.date === curDate);
+      const betTypeOrder = { win: 1, place: 2, wide: 3, umaren: 4, exacta: 5, trio: 6, trifecta: 7, other: 9 };
+      const getBetSortKey = (b) => {
+        const r = predStore && predStore.races && predStore.races[b.raceKey];
+        let place = (r && r.place) || '';
+        let rno = Number((r && r.raceNo) || 0);
+        if ((!place || !rno) && b.shortKey) {
+          const m = String(b.shortKey).match(/(札幌|函館|福島|新潟|東京|中山|中京|京都|阪神|小倉)\s*(\d{1,2})R/);
+          if (m) {
+            if (!place) place = m[1];
+            if (!rno) rno = Number(m[2]);
+          }
+        }
+        const ptRaw = String((r && r.postTime) || '').trim();
+        const pm = ptRaw.match(/^(\d{1,2}):(\d{2})/);
+        const postMin = pm ? (Number(pm[1]) * 60 + Number(pm[2])) : 9999;
+        return {
+          date: String(b.date || ''),
+          postMin,
+          rno: rno || 99,
+          pIdx: place ? placeOrderIndex(place) : 99,
+          btOrd: betTypeOrder[b.betType] || 9,
+        };
+      };
+      const filtered = myBetsStore
+        .filter((b) => myBetsScope === 'all' || !curDate || b.date === curDate)
+        .sort((a, b) => {
+          const ka = getBetSortKey(a), kb = getBetSortKey(b);
+          if (ka.date !== kb.date) return kb.date.localeCompare(ka.date);
+          if (ka.postMin !== kb.postMin) return ka.postMin - kb.postMin;
+          if (ka.rno !== kb.rno) return ka.rno - kb.rno;
+          if (ka.pIdx !== kb.pIdx) return ka.pIdx - kb.pIdx;
+          return ka.btOrd - kb.btOrd;
+        });
 
       let totalCost = 0, settledCost = 0, totalPay = 0, hitCnt = 0, settledCnt = 0;
       const cardsHtml = filtered.map((b) => {
@@ -3468,7 +3500,7 @@
         return `<div class="mb-item-card">
           <div class="mb-item-head">
             <label class="smappy-chk-wrap" style="margin:0;color:inherit;font-size:inherit;font-weight:normal;">${chkHtml}<span><b>${esc((b.date || '').slice(5))} ${esc(b.shortKey)}</b> <span class="aist-mini">${esc(BET_TYPE_LABELS[b.betType] || b.betType)}</span> <span class="helper">${esc(b.label || '')}</span></span></label>
-            <div>${statusBadge}</div>
+            <div style="flex-shrink:0;white-space:nowrap;">${statusBadge}</div>
           </div>
           <div class="mb-item-chips">${chips}</div>
           <div class="mb-item-foot">
