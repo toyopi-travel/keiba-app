@@ -7382,7 +7382,7 @@
       if (typeof qrcode !== 'function') {
         throw new Error('QR生成ライブラリ(qrcode.min.js)の読込に失敗しました。再読み込みしてください。');
       }
-      const qr = qrcode(0, 'L');
+      const qr = qrcode(0, 'M');
       qr.addData(payload, 'Numeric');
       qr.make();
       const count = qr.getModuleCount();
@@ -7493,7 +7493,7 @@
 
           const metaDiv = document.createElement('div');
           metaDiv.className = 'smappy-qr-meta';
-          metaDiv.textContent = `Ver.${meta.version} (${meta.modules}×${meta.modules}) / ECC-L / ${payload.length}桁 / ${chunk.length}ブロック`;
+          metaDiv.textContent = `Ver.${meta.version} (${meta.modules}×${meta.modules}) / ECC-M / ${payload.length}桁 / ${chunk.length}ブロック`;
           card.appendChild(metaDiv);
           card.appendChild(canvas);
 
