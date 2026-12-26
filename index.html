@@ -2522,10 +2522,11 @@
       if (!horses || horses.length < 5) return 'KEN';
       const vals = horses.map((h) => Number(h.probTop3 || 0)).sort((a, b) => b - a);
       const top1 = vals[0] || 0;
-      const sum3 = (vals[0] || 0) + (vals[1] || 0) + (vals[2] || 0);
-      if (top1 >= 70.0 && sum3 >= 180.0) return 'S';
-      if (top1 >= 70.0 && sum3 >= 140.0) return 'A';
-      if (top1 >= 60.0 && sum3 >= 160.0) return 'B';
+      const top2 = vals[1] || 0;
+      const gap12 = Number((top1 - top2).toFixed(4));
+      if (top1 >= 65.0 && gap12 >= 15.0) return 'S';
+      if (top1 >= 60.0 && gap12 >= 8.0) return 'A';
+      if (top1 >= 52.0) return 'B';
       return 'KEN';
     }
 
