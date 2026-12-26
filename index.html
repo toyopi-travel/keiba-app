@@ -1073,7 +1073,7 @@
 <body>
   <header>
     <div class="head-left">
-      <h1>🏇 JRA AI v13</h1>
+      <h1>🏇 JRA AI v14</h1>
       <div id="syncStatus" class="sub">読込中...</div>
     </div>
     <div class="head-btns">
@@ -1688,7 +1688,14 @@
 
     let predStore = { updatedAt: '', geminiUpdatedAt: '', races: {}, geminiRaces: {} };
     let liveOddsStore = {};
-    let jraBabaStore = { updatedAt: '', places: {} };
+    const JRA_BABA_CACHE_KEY = 'keiba_jra_baba_v1';
+    let jraBabaStore = (() => {
+      try {
+        const s = JSON.parse(localStorage.getItem(JRA_BABA_CACHE_KEY) || 'null');
+        if (s && s.places) return s;
+      } catch (_) {}
+      return { updatedAt: '', places: {} };
+    })();
     let fetchingJraBaba = false;
 
     function applyJraBabaToRaces() {
@@ -1714,6 +1721,7 @@
         fetchingJraBaba = false;
         if (res && res.ok && res.places) {
           jraBabaStore = res;
+          try { localStorage.setItem(JRA_BABA_CACHE_KEY, JSON.stringify(res)); } catch (_) {}
           applyJraBabaToRaces();
           renderRaceViews();
           if (force) showToast(`JRA公式馬場を更新しました (${Object.keys(res.places).length}場)`);
@@ -4429,6 +4437,8 @@
         const wrap = await gasApi('get_predictions');
         const res = (wrap && wrap.data) || { updatedAt: '', geminiUpdatedAt: '', races: {}, geminiRaces: {} };
         predStore = res;
+        applyJraBabaToRaces();
+        fetchJraBaba(false);
         Object.keys(predStore.races || {}).forEach((rk) => {
           ensureOrigBabaSaved(predStore.races[rk]);
           if (raceBabaMode[rk] && raceBabaMode[rk] !== 'official') {
@@ -4441,7 +4451,7 @@
         const aiCnt = Object.keys(predStore.races || {}).length;
         const gemCnt = Object.keys(predStore.geminiRaces || {}).length;
         document.getElementById('syncStatus').textContent =
-          `AI(v13): ${predStore.updatedAt || '未'}(${aiCnt}R) | Gem: ${predStore.geminiUpdatedAt || '未'}(${gemCnt}R)`;
+          `AI(v14): ${predStore.updatedAt || '未'}(${aiCnt}R) | Gem: ${predStore.geminiUpdatedAt || '未'}(${gemCnt}R)`;
 
         populateDateSelect();
         const allMeta = getAllRaceMeta();
