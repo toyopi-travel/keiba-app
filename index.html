@@ -1687,7 +1687,44 @@
     }
 
     let predStore = { updatedAt: '', geminiUpdatedAt: '', races: {}, geminiRaces: {} };
+    const LIVE_ODDS_STORAGE_KEY = 'keiba_live_odds_v1';
     let liveOddsStore = {};
+
+    function saveLiveOddsLocal() {
+      try {
+        const keys = Object.keys(liveOddsStore || {});
+        const dates = [...new Set(keys.map((k) => String((liveOddsStore[k] && liveOddsStore[k].date) || k.slice(0, 10))).filter(Boolean))].sort().reverse().slice(0, 2);
+        const keep = new Set(dates);
+        const entries = keys
+          .filter((k) => {
+            const d = String((liveOddsStore[k] && liveOddsStore[k].date) || k.slice(0, 10));
+            return !d || keep.has(d);
+          })
+          .sort((a, b) => Number((liveOddsStore[b] && liveOddsStore[b]._savedAt) || 0) - Number((liveOddsStore[a] && liveOddsStore[a]._savedAt) || 0));
+        let limit = Math.min(entries.length, 48);
+        while (limit > 0) {
+          const pruned = {};
+          entries.slice(0, limit).forEach((k) => { pruned[k] = liveOddsStore[k]; });
+          try {
+            localStorage.setItem(LIVE_ODDS_STORAGE_KEY, JSON.stringify(pruned));
+            return;
+          } catch (quotaErr) {
+            limit = Math.floor(limit / 2);
+          }
+        }
+      } catch (e) {}
+    }
+
+    function loadLiveOddsLocal() {
+      try {
+        const raw = localStorage.getItem(LIVE_ODDS_STORAGE_KEY);
+        if (!raw) return;
+        const obj = JSON.parse(raw);
+        if (obj && typeof obj === 'object') {
+          Object.assign(liveOddsStore, obj);
+        }
+      } catch (e) {}
+    }
     const JRA_BABA_CACHE_KEY = 'keiba_jra_baba_v1';
     let jraBabaStore = (() => {
       try {
@@ -4004,7 +4041,10 @@
           showToast((res && res.error) || 'オッズ取得に失敗しました');
           return;
         }
+        res.date = aiRace.date;
+        res._savedAt = Date.now();
         liveOddsStore[raceKey] = res;
+        saveLiveOddsLocal();
         applyRaceBabaMode(raceKey);
         try {
           const rWrap = await gasApi('get_race_results');
@@ -5889,6 +5929,7 @@
     window.onload = () => {
       loadTbState();
       loadRaceResultsLocal();
+      loadLiveOddsLocal();
       loadMyBetsLocal();
       updateMyBetNavBadge();
       if (!getGasUrl() || !getApiToken()) {
