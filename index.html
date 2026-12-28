@@ -1477,7 +1477,7 @@
           </div>
         </div>
         <div class="pb-foot-btns-3">
-          <button type="button" class="pb-btn-add" onclick="pbAddToCart()">＋ 追加</button>
+          <button type="button" id="pbAddBtn" class="pb-btn-add" onclick="pbAddToCart()">＋ 追加</button>
           <button type="button" id="pbStep1QrBtn" class="pb-btn-qr" onclick="pbQuickQrStep1()">📱 QR生成 (0)</button>
           <button type="button" id="pbNextBtn" class="pb-btn-next" onclick="pbGoStep2()">💰 配分・登録 (0)</button>
         </div>
@@ -3352,6 +3352,35 @@
     function editMyBet(id) {
       const b = myBetsStore.find((x) => x.id === id);
       if (!b) return;
+      if (b.betType !== 'other' && predStore && predStore.races && predStore.races[b.raceKey] && (b.manualPayout === null || b.manualPayout === undefined)) {
+        const st = pbInferSelStateFromBet(b);
+        openProBuilder(b.raceKey, null, false);
+        const combos = (b.tickets || []).map((t) => String(t.combo || '')).filter(Boolean);
+        const totalStake = (b.tickets || []).reduce((s, t) => s + Number(t.stake || 0), 0);
+        const firstStake = (b.tickets && b.tickets[0] && Number(b.tickets[0].stake)) || 100;
+        const isUniform = (b.tickets || []).every((t) => Number(t.stake) === firstStake);
+        const existingCartIdx = pb.cart.findIndex((x) => x.editBetId === b.id);
+        const blk = pbMakeBlock({
+          betType: b.betType,
+          methodLabel: (b.label || '').split(' ')[0] || '修正',
+          summary: combos.slice(0, 5).join(','),
+          combinations: combos,
+          smappySpec: b.smappySpec || null,
+          selState: st,
+          editBetId: b.id,
+        });
+        blk.allocMode = isUniform ? 'flat' : 'auto';
+        blk.flatUnit = firstStake;
+        blk.budget = Math.max(totalStake, combos.length * 100);
+        if (existingCartIdx >= 0) {
+          pb.cart[existingCartIdx] = blk;
+          pbEditCartBlock(existingCartIdx);
+        } else {
+          pb.cart.push(blk);
+          pbEditCartBlock(pb.cart.length - 1);
+        }
+        return;
+      }
       populateMyBetRaceSelect(b.raceKey);
       document.getElementById('mbEditId').value = b.id;
       document.getElementById('mbEditorTitle').textContent = `✏️ ${b.shortKey} を編集中`;
@@ -5980,7 +6009,93 @@
       axis1: null, axis2: null, opp: new Set(),
       cart: [],
       blocks: [],
+      editingCartIdx: -1,
     };
+    const pbCartByRace = {};
+
+    function pbCaptureSelState() {
+      return {
+        betType: pb.betType,
+        method: pb.method,
+        axisCount: pb.axisCount,
+        umatanPos: pb.umatanPos,
+        trifectaPos: pb.trifectaPos,
+        multi: Boolean(pb.multi),
+        f1: [...pb.f1],
+        f2: [...pb.f2],
+        f3: [...pb.f3],
+        box: [...pb.box],
+        axis1: pb.axis1,
+        axis2: pb.axis2,
+        opp: [...pb.opp],
+      };
+    }
+
+    function pbApplySelState(st) {
+      if (!st) return;
+      pb.betType = st.betType || 'win';
+      pb.method = pbIsSingle(pb.betType) ? 'formation' : (st.method || 'formation');
+      pb.axisCount = Number(st.axisCount || 1);
+      pb.umatanPos = st.umatanPos || '1st';
+      pb.trifectaPos = st.trifectaPos || (pb.axisCount === 2 ? '1-2' : '1st');
+      pb.multi = Boolean(st.multi);
+      pb.f1 = new Set((st.f1 || []).map(Number).filter((n) => n > 0));
+      pb.f2 = new Set((st.f2 || []).map(Number).filter((n) => n > 0));
+      pb.f3 = new Set((st.f3 || []).map(Number).filter((n) => n > 0));
+      pb.box = new Set((st.box || []).map(Number).filter((n) => n > 0));
+      pb.axis1 = (st.axis1 !== null && st.axis1 !== undefined && Number(st.axis1) > 0) ? Number(st.axis1) : null;
+      pb.axis2 = (st.axis2 !== null && st.axis2 !== undefined && Number(st.axis2) > 0) ? Number(st.axis2) : null;
+      pb.opp = new Set((st.opp || []).map(Number).filter((n) => n > 0));
+    }
+
+    function pbInferSelStateFromBet(b) {
+      if (b && b.pbSelState) return b.pbSelState;
+      const bt = (b && b.betType) || 'win';
+      const sp = b && b.smappySpec;
+      if (sp && sp.kind === 'box') {
+        return { betType: bt, method: 'box', box: sp.horses || [] };
+      }
+      if (sp && sp.kind === 'formation') {
+        return { betType: bt, method: 'formation', f1: sp.s1 || [], f2: sp.s2 || [], f3: sp.s3 || [] };
+      }
+      if (sp && sp.kind === 'nagashi') {
+        if (bt === 'wide' || bt === 'umaren' || bt === 'exacta') {
+          return { betType: bt, method: 'nagashi', axisCount: 1, axis1: (sp.s1 || [])[0] ?? null, opp: sp.s2 || [], umatanPos: '1st', multi: Boolean(sp.isMulti) };
+        }
+        if (sp.nagashiType === '09') {
+          return { betType: bt, method: 'nagashi', axisCount: 1, axis1: (sp.s1 || [])[0] ?? null, opp: sp.s2 || [], trifectaPos: '1st', multi: Boolean(sp.isMulti) };
+        }
+        if (sp.nagashiType === '03') {
+          return { betType: bt, method: 'nagashi', axisCount: 2, axis1: (sp.s1 || [])[0] ?? null, axis2: (sp.s2 || [])[0] ?? null, opp: sp.s3 || [], trifectaPos: '1-2', multi: Boolean(sp.isMulti) };
+        }
+        if (sp.nagashiType === '05') {
+          return { betType: bt, method: 'nagashi', axisCount: 2, axis1: (sp.s1 || [])[0] ?? null, axis2: (sp.s3 || [])[0] ?? null, opp: sp.s2 || [], trifectaPos: '1-3', multi: Boolean(sp.isMulti) };
+        }
+      }
+      const combos = (b && b.tickets ? b.tickets.map((t) => String(t.combo || '')) : (b && b.combinations) || []);
+      const parsed = combos.map((c) => (c.match(/\d+/g) || []).map(Number).filter((n) => n >= 1 && n <= 18)).filter((a) => a.length > 0);
+      if (pbIsSingle(bt)) {
+        return { betType: bt, method: 'formation', f1: parsed.map((a) => a[0]) };
+      }
+      if (pbIsPair(bt)) {
+        const s1 = new Set(), s2 = new Set();
+        parsed.forEach((a) => { if (a[0]) s1.add(a[0]); if (a[1]) s2.add(a[1]); });
+        return { betType: bt, method: 'formation', f1: [...s1], f2: [...s2] };
+      }
+      const s1 = new Set(), s2 = new Set(), s3 = new Set();
+      parsed.forEach((a) => { if (a[0]) s1.add(a[0]); if (a[1]) s2.add(a[1]); if (a[2]) s3.add(a[2]); });
+      return { betType: bt, method: 'formation', f1: [...s1], f2: [...s2], f3: [...s3] };
+    }
+
+    function pbEditCartBlock(idx) {
+      const blk = pb.cart[idx];
+      if (!blk) return;
+      pb.editingCartIdx = idx;
+      pb.step = 1;
+      pbApplySelState(blk.selState || pbInferSelStateFromBet(blk));
+      renderProBuilder();
+      showToast(`ブロック${idx + 1} (${pbLabelOf(blk.betType)}) を選択済み状態から修正できます`);
+    }
 
     function pbFmtYen(n, withPlus = false) {
       const a = Math.abs(Math.round(Number(n || 0))).toLocaleString();
@@ -6247,6 +6362,8 @@
         summary: res.summary,
         combinations: pbSortCombos(res.combinations),
         smappySpec: res.smappySpec || null,
+        selState: res.selState || pbCaptureSelState(),
+        editBetId: res.editBetId || '',
         allocMode: 'auto',
         budget: Math.max(1000, pts * 100),
         flatUnit: 100,
@@ -6287,11 +6404,17 @@
       pb.multi = false;
       pb.f1.clear(); pb.f2.clear(); pb.f3.clear(); pb.box.clear();
       pb.axis1 = null; pb.axis2 = null; pb.opp.clear();
-      pb.cart = [];
-      pb.blocks = [];
+      pb.editingCartIdx = -1;
+      if (!pbCartByRace[rk]) pbCartByRace[rk] = [];
+      pb.cart = pbCartByRace[rk];
+      pb.blocks = pb.cart;
 
       if (presetBlock && presetBlock.combinations && presetBlock.combinations.length) {
-        pb.cart.push(presetBlock);
+        const sig = `${presetBlock.betType}|${presetBlock.combinations.join(',')}`;
+        const dupIdx = pb.cart.findIndex((b) => `${b.betType}|${(b.combinations || []).join(',')}` === sig);
+        if (dupIdx === -1) {
+          pb.cart.push(presetBlock);
+        }
       }
 
       document.getElementById('proBuilderOverlay').classList.remove('hidden');
@@ -6306,26 +6429,33 @@
       let blk = null;
       if (kind === 'w_hit' && plan) {
         const tix = plan.hit.wide.tickets.map((t) => `${Math.min(t.pair[0], t.pair[1])}-${Math.max(t.pair[0], t.pair[1])}`);
-        blk = pbMakeBlock({ betType: 'wide', methodLabel: '🎯的中ワイド', summary: plan.hit.wide.cols.map((c) => [...c.umas].sort((a, b) => a - b).join(',')).join(' - '), combinations: tix });
+        const cs = plan.hit.wide.cols;
+        blk = pbMakeBlock({ betType: 'wide', methodLabel: '🎯的中ワイド', summary: cs.map((c) => [...c.umas].sort((a, b) => a - b).join(',')).join(' - '), combinations: tix, selState: { betType: 'wide', method: 'formation', f1: [...cs[0].umas], f2: [...cs[1].umas] } });
       } else if (kind === 't_hit' && plan) {
         const tix = plan.hit.trio.tickets.map((t) => [...t].sort((a, b) => a - b).join('-'));
         const cs = plan.hit.trio.cols;
-        blk = pbMakeBlock({ betType: 'trio', methodLabel: '🎯的中3連複', summary: cs.map((c) => [...c.umas].sort((a, b) => a - b).join(',')).join(' - '), combinations: tix, smappySpec: { kind: 'formation', s1: [...cs[0].umas], s2: [...cs[1].umas], s3: [...cs[2].umas] } });
+        blk = pbMakeBlock({ betType: 'trio', methodLabel: '🎯的中3連複', summary: cs.map((c) => [...c.umas].sort((a, b) => a - b).join(',')).join(' - '), combinations: tix, smappySpec: { kind: 'formation', s1: [...cs[0].umas], s2: [...cs[1].umas], s3: [...cs[2].umas] }, selState: { betType: 'trio', method: 'formation', f1: [...cs[0].umas], f2: [...cs[1].umas], f3: [...cs[2].umas] } });
       } else if (kind === 'w_pay' && plan) {
         const tix = plan.pay.wide.tickets.map((t) => `${Math.min(t.pair[0], t.pair[1])}-${Math.max(t.pair[0], t.pair[1])}`);
         const cs = plan.pay.wide.cols;
-        blk = pbMakeBlock({ betType: 'wide', methodLabel: '💎配当ワイド', summary: cs.map((c) => [...c.umas].sort((a, b) => a - b).join(',')).join(' - '), combinations: tix, smappySpec: { kind: 'nagashi', nagashiType: '01', s1: [...cs[0].umas], s2: [...cs[1].umas], s3: [], isMulti: false } });
+        blk = pbMakeBlock({ betType: 'wide', methodLabel: '💎配当ワイド', summary: cs.map((c) => [...c.umas].sort((a, b) => a - b).join(',')).join(' - '), combinations: tix, smappySpec: { kind: 'nagashi', nagashiType: '01', s1: [...cs[0].umas], s2: [...cs[1].umas], s3: [], isMulti: false }, selState: { betType: 'wide', method: 'nagashi', axisCount: 1, axis1: cs[0].umas[0] ?? null, opp: [...cs[1].umas] } });
       } else if (kind === 't_pay' && plan) {
         const tix = plan.pay.trio.tickets.map((t) => [...t].sort((a, b) => a - b).join('-'));
         const cs = plan.pay.trio.cols;
-        blk = pbMakeBlock({ betType: 'trio', methodLabel: '💎配当3連複', summary: cs.map((c) => [...c.umas].sort((a, b) => a - b).join(',')).join(' - '), combinations: tix, smappySpec: { kind: 'formation', s1: [...cs[0].umas], s2: [...cs[1].umas], s3: [...cs[2].umas] } });
+        blk = pbMakeBlock({ betType: 'trio', methodLabel: '💎配当3連複', summary: cs.map((c) => [...c.umas].sort((a, b) => a - b).join(',')).join(' - '), combinations: tix, smappySpec: { kind: 'formation', s1: [...cs[0].umas], s2: [...cs[1].umas], s3: [...cs[2].umas] }, selState: { betType: 'trio', method: 'formation', f1: [...cs[0].umas], f2: [...cs[1].umas], f3: [...cs[2].umas] } });
       } else if (kind === 'win_ev') {
         const umas = getWinEvPicksForStats(aiRace).sort((a, b) => a - b).map(String);
         if (!umas.length) { showToast('単勝EV候補がありません'); openProBuilder(raceKey, null, false); return; }
-        blk = pbMakeBlock({ betType: 'win', methodLabel: '🔥単勝EV', summary: umas.join(','), combinations: umas });
+        blk = pbMakeBlock({ betType: 'win', methodLabel: '🔥単勝EV', summary: umas.join(','), combinations: umas, selState: { betType: 'win', method: 'formation', f1: umas.map(Number) } });
       }
+      const prevLen = (pbCartByRace[raceKey] || []).length;
       openProBuilder(raceKey, blk, false);
-      if (blk) showToast(`${blk.methodLabel} (${blk.combinations.length}点) をカートに追加しました`);
+      if (blk) {
+        const curLen = pb.cart.length;
+        showToast(curLen > prevLen
+          ? `${blk.methodLabel} (${blk.combinations.length}点) をカートに追加しました（計${curLen}ブロック・チップ押下で修正可）`
+          : `${blk.methodLabel} は既にカートに入っています（チップ押下で修正可）`);
+      }
     }
 
     function closeProBuilder() {
@@ -6335,8 +6465,10 @@
 
     function onPbRaceChange(rk) {
       pb.raceKey = rk;
-      pb.cart = [];
-      pb.blocks = [];
+      pb.editingCartIdx = -1;
+      if (!pbCartByRace[rk]) pbCartByRace[rk] = [];
+      pb.cart = pbCartByRace[rk];
+      pb.blocks = pb.cart;
       clearPbSel();
       renderProBuilder();
     }
@@ -6551,13 +6683,22 @@
       const totalCartPts = pb.cart.reduce((s, g) => s + g.combinations.length, 0);
       strip.classList.toggle('hidden', pb.cart.length === 0);
       if (pb.cart.length > 0) {
-        document.getElementById('pbCartLabel').textContent = `カート内: ${pb.cart.length}ブロック / ${totalCartPts}点`;
-        document.getElementById('pbCartChips').innerHTML = pb.cart.map((g, idx) =>
-          `<span class="pb-cart-chip">${esc(pbLabelOf(g.betType))} ${esc(g.summary)} (${g.combinations.length}点)${g.expanded ? ' ✓' : ''}<button type="button" onclick="pbRemoveCart(${idx})">×</button></span>`
-        ).join('');
+        document.getElementById('pbCartLabel').textContent = `カート内: ${pb.cart.length}ブロック / ${totalCartPts}点（タップで修正）`;
+        document.getElementById('pbCartChips').innerHTML = pb.cart.map((g, idx) => {
+          const isEd = idx === pb.editingCartIdx;
+          const edStyle = isEd ? 'border-color:#2563eb;background:#dbeafe;color:#1d4ed8;' : '';
+          return `<span class="pb-cart-chip" style="cursor:pointer;${edStyle}" onclick="pbEditCartBlock(${idx})">${isEd ? '✏️' : ''}${esc(pbLabelOf(g.betType))} ${esc(g.summary)} (${g.combinations.length}点)${g.expanded ? ' ✓' : ''}<button type="button" onclick="event.stopPropagation();pbRemoveCart(${idx})">×</button></span>`;
+        }).join('');
       }
 
-      const nextCount = pb.cart.length + (curCnt > 0 ? 1 : 0);
+      const addBtn = document.getElementById('pbAddBtn');
+      if (addBtn) {
+        addBtn.textContent = pb.editingCartIdx >= 0 ? '✓ 修正を反映' : '＋ 追加';
+        addBtn.style.background = pb.editingCartIdx >= 0 ? '#059669' : '#1e293b';
+        addBtn.style.borderColor = pb.editingCartIdx >= 0 ? '#059669' : '#475569';
+      }
+
+      const nextCount = pb.cart.length + (curCnt > 0 && pb.editingCartIdx < 0 ? 1 : 0);
       document.getElementById('pbNextBtn').textContent = `💰 配分・登録 (${nextCount})`;
       const s1QrBtn = document.getElementById('pbStep1QrBtn');
       if (s1QrBtn) {
@@ -6567,25 +6708,56 @@
       }
     }
 
+    function pbUpdateOrPushBlock(res) {
+      if (pb.editingCartIdx >= 0 && pb.cart[pb.editingCartIdx]) {
+        const prev = pb.cart[pb.editingCartIdx];
+        const nextBlk = pbMakeBlock(res);
+        nextBlk.id = prev.id;
+        nextBlk.allocMode = prev.allocMode;
+        nextBlk.budget = Math.max(prev.budget, nextBlk.combinations.length * 100);
+        nextBlk.flatUnit = prev.flatUnit;
+        nextBlk.editBetId = prev.editBetId || '';
+        pb.cart[pb.editingCartIdx] = nextBlk;
+        pb.editingCartIdx = -1;
+        return { updated: true, blk: nextBlk };
+      }
+      const blk = pbMakeBlock(res);
+      pb.cart.push(blk);
+      return { updated: false, blk };
+    }
+
     function pbAddToCart() {
       const res = pbComputeCombinations();
       if (!res.combinations.length) {
         showToast('有効な組み合わせになるよう馬を選んでください');
         return;
       }
-      pb.cart.push(pbMakeBlock(res));
+      const { updated } = pbUpdateOrPushBlock(res);
       clearPbSel();
-      showToast(`${pbLabelOf(res.betType)} ${res.methodLabel} (${res.combinations.length}点) を追加しました`);
+      showToast(updated
+        ? `${pbLabelOf(res.betType)} ${res.methodLabel} (${res.combinations.length}点) に修正しました`
+        : `${pbLabelOf(res.betType)} ${res.methodLabel} (${res.combinations.length}点) を追加しました`);
     }
 
-    function pbRemoveCart(idx) { pb.cart.splice(idx, 1); renderPbBody(); }
-    function clearPbCart() { pb.cart = []; renderPbBody(); }
+    function pbRemoveCart(idx) {
+      pb.cart.splice(idx, 1);
+      if (pb.editingCartIdx === idx) pb.editingCartIdx = -1;
+      else if (pb.editingCartIdx > idx) pb.editingCartIdx--;
+      renderPbBody();
+    }
+    function clearPbCart() {
+      pb.cart.length = 0;
+      pb.editingCartIdx = -1;
+      renderPbBody();
+    }
 
     function pbGoStep2() {
       const res = pbComputeCombinations();
       if (res.combinations.length > 0) {
-        pb.cart.push(pbMakeBlock(res));
+        pbUpdateOrPushBlock(res);
         clearPbSel();
+      } else {
+        pb.editingCartIdx = -1;
       }
       if (!pb.cart.length) {
         showToast('馬を選択するか、カートに買い目を追加してください');
@@ -6596,11 +6768,13 @@
       renderProBuilder();
     }
 
-    function pbBackStep1() { pb.step = 1; renderProBuilder(); }
+    function pbBackStep1() { pb.editingCartIdx = -1; pb.step = 1; renderProBuilder(); }
 
     function pbRemoveBlock(idx) {
       pb.blocks.splice(idx, 1);
       pb.cart = pb.blocks;
+      if (pb.editingCartIdx === idx) pb.editingCartIdx = -1;
+      else if (pb.editingCartIdx > idx) pb.editingCartIdx--;
       if (!pb.blocks.length) { pbBackStep1(); return; }
       renderPbStep2();
     }
@@ -6724,7 +6898,7 @@
                 </div>
                 <div style="font-size:13px;font-weight:800;margin-top:3px;">${esc(blk.summary)}</div>
               </div>
-              <button type="button" class="mb-del-x" style="padding:3px 7px;font-size:11px;" onclick="pbRemoveBlock(${idx})">×</button>
+              <div style="display:flex;gap:4px;align-items:center;flex-shrink:0;"><button type="button" class="pb-fpill" style="padding:3px 7px;font-size:10.5px;" onclick="pbEditCartBlock(${idx})">✏️ 修正</button><button type="button" class="mb-del-x" style="padding:3px 7px;font-size:11px;" onclick="pbRemoveBlock(${idx})">×</button></div>
             </div>
             <div class="pb-blk-body">
               <div class="pb-seg pb-seg-2" style="margin-bottom:7px;">
@@ -6779,8 +6953,9 @@
 
       const savedList = [];
       expBlocks.forEach((blk, idx) => {
+        const existingIdx = blk.editBetId ? myBetsStore.findIndex((x) => x.id === blk.editBetId) : -1;
         const bet = {
-          id: `mb_${Date.now()}_${idx}_${Math.floor(Math.random() * 1000)}`,
+          id: existingIdx >= 0 ? blk.editBetId : `mb_${Date.now()}_${idx}_${Math.floor(Math.random() * 1000)}`,
           raceKey: pb.raceKey,
           date: aiRace.date,
           shortKey: aiRace.shortKey,
@@ -6789,17 +6964,20 @@
           tickets: blk.tickets.map((t) => ({ combo: normComboStr(t.comb, blk.betType), stake: Number(t.amount) })),
           smappySpec: blk.smappySpec || null,
           smappyCombos: [...blk.combinations],
+          pbSelState: blk.selState || null,
           manualPayout: null,
           updatedAt: new Date().toISOString(),
         };
-        myBetsStore.unshift(bet);
+        if (existingIdx >= 0) myBetsStore[existingIdx] = bet;
+        else myBetsStore.unshift(bet);
         savedList.push(bet);
       });
 
       saveMyBetsLocal();
       updateMyBetNavBadge();
-      pb.cart = [];
-      pb.blocks = [];
+      pb.cart.length = 0;
+      pb.blocks = pb.cart;
+      pb.editingCartIdx = -1;
       closeProBuilder();
       renderRaceViews();
       if (!document.getElementById('tab-mybets').classList.contains('hidden')) renderMyBetsTab();
@@ -7171,7 +7349,9 @@
       const res = pbComputeCombinations();
       const blocksToUse = [...pb.cart];
       if (res.combinations.length > 0) {
-        blocksToUse.push(pbMakeBlock(res));
+        const tmpBlk = pbMakeBlock(res);
+        if (pb.editingCartIdx >= 0 && blocksToUse[pb.editingCartIdx]) blocksToUse[pb.editingCartIdx] = tmpBlk;
+        else blocksToUse.push(tmpBlk);
       }
       if (!blocksToUse.length) {
         showToast('馬番を選択してください');
@@ -7299,8 +7479,9 @@
       const saveWrap = document.getElementById('smappySaveWrap');
       if (saveWrap) saveWrap.classList.add('hidden');
       if (smappyModalOpts.fromBuilder) {
-        pb.cart = [];
-        pb.blocks = [];
+        pb.cart.length = 0;
+        pb.blocks = pb.cart;
+        pb.editingCartIdx = -1;
         clearPbSel();
       }
       renderRaceViews();
