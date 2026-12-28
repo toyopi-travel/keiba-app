@@ -2918,6 +2918,7 @@
           res.bets.forEach((b) => { if (b && b.id) map[b.id] = b; });
           myBetsStore = Object.values(map).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
           saveMyBetsLocal();
+          updateMyBetNavBadge();
           if (!document.getElementById('tab-mybets').classList.contains('hidden')) renderMyBetsTab();
         }
       } catch (e) {}
@@ -4391,6 +4392,7 @@
       }
       sel.innerHTML = dates.map((d, i) => `<option value="${esc(d)}">${esc(d)}${i === 0 ? ' (最新)' : ''}</option>`).join('');
       sel.value = selectedDate;
+      updateMyBetNavBadge();
     }
 
     function onDateChange() {
@@ -4407,6 +4409,7 @@
       restoreWin5Selection(allMeta);
       onPlaceChange();
       if (currentScope === 'win5') renderWin5UI();
+      updateMyBetNavBadge();
     }
 
     function getAllRaceMeta() {
@@ -5990,7 +5993,7 @@
       const badge = document.getElementById('navMyBetBadge');
       if (!badge) return;
       const curDate = selectedDate || (document.getElementById('dateSelect') && document.getElementById('dateSelect').value) || '';
-      const cnt = (myBetsStore || []).filter((b) => !curDate || b.date === curDate).length;
+      const cnt = curDate ? (myBetsStore || []).filter((b) => b.date === curDate).length : 0;
       badge.textContent = cnt;
       badge.classList.toggle('hidden', cnt === 0);
     }
