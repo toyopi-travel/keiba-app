@@ -4906,6 +4906,9 @@
         if (topAi) favUma = topAi.umaban;
       }
 
+      const _w5SumHyb = aiRace.horses.reduce((acc, h) => acc + (Number(h.probHybWin) > 0 ? Number(h.probHybWin) : 0), 0);
+      const _w5SumAi = aiRace.horses.reduce((acc, h) => acc + (Number(h.probWin) > 0 ? Number(h.probWin) : 0), 0);
+
       const list = aiRace.horses.map((h) => {
         const g = gemRace && gemRace.horses ? gemRace.horses[h.umaban] : null;
         const mark = g ? g.markMain : '';
@@ -4913,7 +4916,11 @@
         const isKeshi = flag === '消し' || mark === '消';
         const isFav = h.umaban === favUma;
 
-        const effWin = (h.probHybWin && h.probHybWin > 0) ? Number(h.probHybWin) : Number(h.probWin || 0);
+        const _hHyb = Number(h.probHybWin) > 0 ? Number(h.probHybWin) : 0;
+        const _hAi = Number(h.probWin) > 0 ? Number(h.probWin) : 0;
+        const effWin = (_w5SumHyb > 0 && _w5SumAi > 0)
+          ? (0.7 * (_hHyb / _w5SumHyb) + 0.3 * (_hAi / _w5SumAi)) * 100
+          : (_hHyb > 0 ? _hHyb : _hAi);
         let score = effWin;
         if (win5Source === 'combo' && g) {
           if (isKeshi) score = 0;
